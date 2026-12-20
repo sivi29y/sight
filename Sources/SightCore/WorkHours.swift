@@ -27,6 +27,21 @@ public struct WorkHours: Codable, Equatable, Sendable {
         endMinute: 18 * 60
     )
 
+    /// `date` itself if it's inside work hours, otherwise the next time work hours begin
+    /// (within the next 8 days), or nil if no day is selected.
+    public func nextStart(atOrAfter date: Date, calendar: Calendar = .current) -> Date? {
+        if contains(date, calendar: calendar) { return date }
+        guard !days.isEmpty else { return nil }
+        let today = calendar.startOfDay(for: date)
+        for offset in 0...8 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let start = calendar.date(bySettingHour: startMinute / 60, minute: startMinute % 60, second: 0, of: day)
+            else { continue }
+            if start > date && contains(start, calendar: calendar) { return start }
+        }
+        return nil
+    }
+
     public func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
         guard enabled else { return true }
         let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
