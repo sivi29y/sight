@@ -25,7 +25,7 @@ Requires macOS 13 or later and Xcode command line tools.
 scripts/build-app.sh --install   # builds, copies to ~/Applications, opens it
 ```
 
-Or run `scripts/build-app.sh` and open `build/Sight.app`. To test quickly, set the break interval to 1 minute in Settings, or use **Take a Break Now**.
+Or run `scripts/build-app.sh` and open `build/Sight.app`. It signs with your Apple Development certificate for your team if the keychain has one, otherwise ad hoc, which is fine on this Mac. To test quickly, set the break interval to 1 minute in Settings, or use **Take a Break Now**.
 
 Debug log of each tick (idle, call, video, phase):
 
@@ -50,11 +50,17 @@ Debug launch arguments (Edit Scheme › Run › Arguments): `-demoStart` starts 
 
 ### On your iPhone
 
-In Xcode, choose the Sight target › Signing & Capabilities, select your team, then run on your phone. The bundle ID `com.tripletwenty.sight.ios` can be changed there.
+The project is set to your team with automatic signing.
+
+1. In Xcode › Settings › Accounts, make sure your Apple ID for that team is signed in.
+2. Connect the iPhone (or pair it over Wi-Fi). On the phone, turn on Settings › Privacy & Security › Developer Mode if asked.
+3. Open `iOS/Sight.xcodeproj`, choose your iPhone as the run destination and press Run. Xcode creates the certificate and profile for `com.tripletwenty.sight.ios` the first time.
+
+The Mac and iPhone each keep their own break clock; they don't sync.
 
 ## Layout
 
-- `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours`, `SightSettings` and `SharedBreakState` (the slot for iCloud sync) are shared by both.
+- `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
 - `Tests/SightCoreTests`: unit tests, run with `swift test`.
 - `Sources/SightMac`: the menu bar app (system signals, overlay, settings).
 - `scripts/build-app.sh`: bundles and ad-hoc signs the Mac `Sight.app`.
@@ -63,8 +69,7 @@ In Xcode, choose the Sight target › Signing & Capabilities, select your team, 
 ## Not done yet
 
 - **Screen-sharing detection**: macOS has no public API for it. Calls are caught through the camera and microphone.
-- **iCloud sync** of settings, last break time and "Mac is active": this needs your developer team and the iCloud capability on both apps. `SharedBreakState` and the iPhone's "quiet while the Mac is active" planning are ready for it.
-- **Time-sensitive alerts** on iPhone (they break through Focus): this needs a signed entitlement.
+- **Time-sensitive alerts** on iPhone (they break through Focus): to add once the app is on the phone.
 - Signed and notarized Mac releases, Focus filter, Live Activity.
 
 ## Licence
