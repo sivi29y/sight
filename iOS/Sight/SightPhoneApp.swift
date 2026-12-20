@@ -1,0 +1,80 @@
+import BackgroundTasks
+import SwiftUI
+import UserNotifications
+
+@main
+struct SightPhoneApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var model = PhoneModel.shared
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView(model: model)
+                .task { await debugLaunchActions() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await model.reschedule() } }   // top up on every open
+            if phase == .background { AppDelegate.scheduleRefresh() }
+        }
+    }
+}
+
+extension SightPhoneApp {
+    /// Debug builds only: launch arguments for trying Sight in the simulator.
+    ///   -demoStart    start reminders right away
+    ///   -demoOverlay  show the break overlay now
+    @MainActor
+    private func debugLaunchActions() async {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-demoStart") && !model.isRunning { await model.start() }
+        if args.contains("-demoOverlay") { model.lookAwayArrived(at: Date()) }
+        #endif
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    static let refreshTaskID = "com.tripletwenty.sight.ios.refresh"
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTaskID, using: nil) { task in
+            Self.scheduleRefresh()
+            let work = Task { @MainActor in
+                await PhoneModel.shared.reschedule()
+                task.setTaskCompleted(success: true)
+            }
+            task.expirationHandler = { work.cancel() }
+        }
+        return true
+    }
+
+    /// Ask iOS for background time about every hour to top up the schedule.
+    static func scheduleRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
+        request.earliestBeginDate = Date().addingTimeInterval(60 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    // While Sight is open, a look-away alert shows the overlay instead of a banner.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let info = notification.request.content.userInfo
+        if info["kind"] as? String == "lookAway" {
+            let date = notification.date
+            await MainActor.run { PhoneModel.shared.lookAwayArrived(at: date) }
+            return []
+        }
+        return [.sound]
+    }
+
+    // Tapping a look-away alert opens Sight with the rest of the countdown.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let content = response.notification.request.content
+        if content.userInfo["kind"] as? String == "lookAway" {
+            let date = response.notification.date
+            await MainActor.run { PhoneModel.shared.lookAwayArrived(at: date) }
+        }
+    }
+}

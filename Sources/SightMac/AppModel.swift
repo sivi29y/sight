@@ -180,21 +180,6 @@ final class AppModel: ObservableObject {
     }
 }
 
-/// Settings persisted locally. (Shared through iCloud in a later step.)
-enum SettingsStore {
-    private static let key = "settings.v1"
-
-    static func load() -> SightSettings {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let s = try? JSONDecoder().decode(SightSettings.self, from: data) else { return .default }
-        return s.sanitized
-    }
-
-    static func save(_ s: SightSettings) {
-        if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: key) }
-    }
-}
-
 enum LaunchAtLogin {
     static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
