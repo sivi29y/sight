@@ -16,9 +16,12 @@ public struct ActivitySample: Equatable, Sendable {
     /// is open, YouTube is playing): nothing is counted, and the count starts
     /// fresh when it ends.
     public var suppressed: Bool
+    /// The screen is locked or asleep: nothing is counted, whatever the input timer says.
+    public var isAway: Bool
 
     public init(restSeconds: TimeInterval, displayKeptAwake: Bool = false, mustWait: Bool = false,
-                withinWorkHours: Bool = true, suppressed: Bool = false) {
+                withinWorkHours: Bool = true, suppressed: Bool = false, isAway: Bool = false) {
+        self.isAway = isAway
         self.restSeconds = restSeconds
         self.displayKeptAwake = displayKeptAwake
         self.mustWait = mustWait
@@ -125,6 +128,9 @@ public struct BreakClock: Equatable, Sendable {
             return events
         }
         restCredited = false
+
+        // Locked or display asleep, but not yet long enough to count as a break: just hold.
+        if sample.isAway { return events }
 
         guard sample.withinWorkHours else {
             phase = .offHours

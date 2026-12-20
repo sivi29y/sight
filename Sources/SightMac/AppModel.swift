@@ -71,12 +71,13 @@ final class AppModel: ObservableObject {
             displayKeptAwake: keptAwake && awaySince == nil,
             mustWait: call || fullscreenVideo,
             withinWorkHours: settings.workHours.contains(now),
-            suppressed: reason != nil)
+            suppressed: reason != nil,
+            isAway: awaySince != nil)
         let events = clock.tick(now: now, elapsed: elapsed, sample: sample)
         if UserDefaults.standard.bool(forKey: "debugLog") {
             // Enable with: defaults write com.tripletwenty.sight.mac debugLog -bool true
-            NSLog("Sight tick rest=%.0f keptAwake=%d call=%d fsVideo=%d paused=%@ active=%.0f/%.0f phase=%@ events=%@",
-                  rest, keptAwake, call, fullscreenVideo, reason ?? "-", clock.activeSeconds, clock.targetSeconds,
+            NSLog("Sight tick away=%d rest=%.0f keptAwake=%d call=%d fsVideo=%d paused=%@ active=%.0f/%.0f phase=%@ events=%@",
+                  awaySince != nil, rest, keptAwake, call, fullscreenVideo, reason ?? "-", clock.activeSeconds, clock.targetSeconds,
                   String(describing: clock.phase), String(describing: events))
         }
         if events.contains(.breakDue) { showBreak() }

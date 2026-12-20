@@ -203,3 +203,39 @@ final class SuppressionAndSettingsTests: XCTestCase {
         XCTAssertTrue(s.pauseForYouTube)
     }
 }
+
+final class LockTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testNothingCountsFromTheMomentTheScreenLocks() {
+        var clock = BreakClock()
+        var t = t0
+        for _ in 0..<120 { t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1)) }   // 600 s
+        // Just locked: rest is still short, but nothing is added.
+        for r in stride(from: 0.0, to: 20.0, by: 5.0) {
+            t += 5
+            XCTAssertEqual(clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: r, isAway: true)), [])
+        }
+        XCTAssertEqual(clock.activeSeconds, 600)
+        // Locked long enough: counts as a break, once.
+        t += 5
+        XCTAssertEqual(clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 25, isAway: true)), [.restedNaturally])
+        t += 5
+        XCTAssertEqual(clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 30, isAway: true)), [])
+        XCTAssertEqual(clock.activeSeconds, 0)
+        // Back at the screen: counting starts again from zero.
+        t += 5
+        clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1))
+        XCTAssertEqual(clock.activeSeconds, 5)
+    }
+
+    func testAShortLockDoesNotResetTheCount() {
+        var clock = BreakClock()
+        var t = t0
+        for _ in 0..<120 { t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1)) }
+        t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 5, isAway: true))
+        XCTAssertEqual(clock.noteAway(seconds: 8, now: t), [])
+        t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1))
+        XCTAssertEqual(clock.activeSeconds, 605)
+    }
+}
