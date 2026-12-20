@@ -11,8 +11,10 @@ This repository holds the Mac menu bar app and the iPhone app.
 - 20 seconds or more with no input counts as a break. So do locking the screen, the display going to sleep and the Mac going to sleep.
 - Video that keeps the display awake still counts as screen time.
 - A due break waits while the camera or microphone is in use (a call) or while video plays fullscreen.
+- **No breaks while an audio or video editor is open**: Logic Pro, Final Cut Pro, GarageBand, Ableton Live, Pro Tools, Cubase, Nuendo, Studio One, REAPER, Bitwig Studio, FL Studio, Reason and Digital Performer. You can edit the list in Settings. Nothing is counted while one is open, and the 20 minutes start fresh after it closes.
+- **No breaks while YouTube plays.** Playing video keeps the display awake. macOS reports which app is doing that, and no permission is needed for this part. If it's a YouTube web app, Sight pauses. If it's a browser (Safari, Chrome, Arc, Brave, Edge, Vivaldi or Opera), Sight checks whether a tab is on youtube.com. macOS asks once per browser to allow this. If you refuse, or the browser is Firefox, any video playing in that browser pauses breaks. YouTube audio with no video showing isn't detected.
 - The break is a dimmed, blurred overlay on every display with a 20-second countdown and a Skip button. The overlay never takes keyboard focus, so typing still reaches your app. A skipped break comes back after 2 minutes. A gentle sound plays when the break ends.
-- Work hours default to Sunday to Thursday, 09:00–18:00. You can change them in Settings.
+- Sight is on whenever the Mac is on. A work-hours limit (preset Sunday to Thursday, 09:00–18:00) is off by default. You can turn it on in Settings.
 - It opens at login once installed in an Applications folder. You can turn this off in Settings.
 
 ## Try it

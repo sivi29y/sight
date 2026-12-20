@@ -148,3 +148,58 @@ final class BreakClockTests: XCTestCase {
         XCTAssertEqual(clock.remainingSeconds, 600)
     }
 }
+
+final class SuppressionAndSettingsTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testSuppressedStopsCountingAndStartsFreshAfter() {
+        var clock = BreakClock()
+        var t = t0
+        for _ in 0..<200 { t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1)) }   // 1000 s
+        for _ in 0..<720 {   // an hour in Logic Pro
+            t += 5
+            XCTAssertEqual(clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1, suppressed: true)), [])
+        }
+        XCTAssertEqual(clock.phase, .suppressed)
+        t += 5
+        clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1))
+        XCTAssertEqual(clock.phase, .counting)
+        XCTAssertEqual(clock.activeSeconds, 5)
+    }
+
+    func testSuppressionBeatsADueBreak() {
+        var clock = BreakClock()
+        var t = t0
+        for _ in 0..<239 { t += 5; clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1)) }
+        t += 5
+        XCTAssertEqual(clock.tick(now: t, elapsed: 5, sample: ActivitySample(restSeconds: 1, suppressed: true)), [])
+    }
+
+    func testAlwaysOnByDefault() {
+        XCTAssertFalse(SightSettings.default.workHours.enabled)
+        XCTAssertTrue(SightSettings.default.workHours.contains(Date(timeIntervalSince1970: 1_800_000_000 + 3 * 3600)))
+    }
+
+    func testPauseAppMatching() {
+        let s = SightSettings.default
+        XCTAssertTrue(s.isPauseApp(named: "Logic Pro"))
+        XCTAssertTrue(s.isPauseApp(named: "Logic Pro X"))
+        XCTAssertTrue(s.isPauseApp(named: "Final Cut Pro"))
+        XCTAssertTrue(s.isPauseApp(named: "Cubase 14"))
+        XCTAssertTrue(s.isPauseApp(named: "reaper"))
+        XCTAssertFalse(s.isPauseApp(named: "Safari"))
+        XCTAssertFalse(s.isPauseApp(named: "My Logic Pro Helper"))
+        var empty = s
+        empty.pauseApps = ["  "]
+        XCTAssertFalse(empty.isPauseApp(named: "Logic Pro"))
+    }
+
+    func testOldSavedSettingsStillLoad() throws {
+        let old = #"{"intervalSeconds":600,"breakSeconds":30,"snoozeSeconds":120,"soundEnabled":false,"workHours":{"enabled":true,"days":[1,2],"startMinute":540,"endMinute":1080}}"#
+        let s = try JSONDecoder().decode(SightSettings.self, from: Data(old.utf8))
+        XCTAssertEqual(s.intervalSeconds, 600)
+        XCTAssertTrue(s.workHours.enabled)
+        XCTAssertEqual(s.pauseApps, SightSettings.defaultPauseApps)
+        XCTAssertTrue(s.pauseForYouTube)
+    }
+}

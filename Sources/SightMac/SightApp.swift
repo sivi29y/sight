@@ -17,7 +17,7 @@ struct SightApp: App {
             MenuContent(model: model)
         } label: {
             HStack(spacing: 3) {
-                Image(systemName: model.clock.isPaused ? "eye.slash" : "eye")
+                Image(systemName: model.clock.isPaused || model.clock.phase == .suppressed ? "eye.slash" : "eye")
                 Text(model.menuBarTitle).monospacedDigit()
             }
         }

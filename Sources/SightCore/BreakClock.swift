@@ -12,12 +12,18 @@ public struct ActivitySample: Equatable, Sendable {
     public var mustWait: Bool
     /// Inside the user's work hours.
     public var withinWorkHours: Bool
+    /// Something that turns breaks off while it lasts (an audio or video editor
+    /// is open, YouTube is playing): nothing is counted, and the count starts
+    /// fresh when it ends.
+    public var suppressed: Bool
 
-    public init(restSeconds: TimeInterval, displayKeptAwake: Bool = false, mustWait: Bool = false, withinWorkHours: Bool = true) {
+    public init(restSeconds: TimeInterval, displayKeptAwake: Bool = false, mustWait: Bool = false,
+                withinWorkHours: Bool = true, suppressed: Bool = false) {
         self.restSeconds = restSeconds
         self.displayKeptAwake = displayKeptAwake
         self.mustWait = mustWait
         self.withinWorkHours = withinWorkHours
+        self.suppressed = suppressed
     }
 }
 
@@ -34,6 +40,8 @@ public enum ClockPhase: Equatable, Sendable {
     case paused(until: Date)
     /// Outside work hours.
     case offHours
+    /// Breaks are off while an editor is open or YouTube plays.
+    case suppressed
 }
 
 public enum ClockEvent: Equatable, Sendable {
@@ -94,6 +102,16 @@ public struct BreakClock: Equatable, Sendable {
             events.append(.resumed)
         }
         if case .onBreak = phase { return events }   // the break UI owns this phase
+
+        if sample.suppressed {
+            phase = .suppressed
+            return events
+        }
+        if phase == .suppressed {
+            // Start fresh: a long editing session shouldn't end in an instant break.
+            resetCount(now: nil)
+            phase = .counting
+        }
 
         // Looking away long enough counts as a break, whatever else is going on.
         let rested = sample.restSeconds >= TimeInterval(settings.breakSeconds) && !sample.displayKeptAwake

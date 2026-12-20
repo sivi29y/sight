@@ -27,6 +27,13 @@ public struct WorkHours: Codable, Equatable, Sendable {
         endMinute: 18 * 60
     )
 
+    /// The same hours, switched off until the user turns them on.
+    public static let defaultOff: WorkHours = {
+        var w = WorkHours.default
+        w.enabled = false
+        return w
+    }()
+
     /// `date` itself if it's inside work hours, otherwise the next time work hours begin
     /// (within the next 8 days), or nil if no day is selected.
     public func nextStart(atOrAfter date: Date, calendar: Calendar = .current) -> Date? {

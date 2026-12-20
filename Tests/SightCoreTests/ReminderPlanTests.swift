@@ -37,11 +37,13 @@ final class ReminderPlanTests: XCTestCase {
     }
 
     func testSkipsOutsideWorkHoursAndRestartsAtWorkStart() {
-        // Default hours: Sun–Thu 09:00–18:00. Thursday 17:50 → next is Sunday 09:20.
+        // Sun–Thu 09:00–18:00. Thursday 17:50 → next is Sunday 09:20.
+        var s = SightSettings.default
+        s.workHours = .default
         let start = date(day: 24, hour: 17, minute: 50)
-        let plan = ReminderPlanner.plan(settings: .default, anchor: start, now: start, horizon: 4 * 24 * 3600, calendar: calendar)
+        let plan = ReminderPlanner.plan(settings: s, anchor: start, now: start, horizon: 4 * 24 * 3600, calendar: calendar)
         XCTAssertEqual(plan.first?.date, date(day: 27, hour: 9, minute: 20))
-        XCTAssertTrue(plan.allSatisfy { $0.kind == .breakOver || SightSettings.default.workHours.contains($0.date, calendar: calendar) })
+        XCTAssertTrue(plan.allSatisfy { $0.kind == .breakOver || s.workHours.contains($0.date, calendar: calendar) })
     }
 
     func testOnlyFutureAlertsAreReturned() {
@@ -61,6 +63,7 @@ final class ReminderPlanTests: XCTestCase {
 
     func testNoDaysSelectedPlansNothing() {
         var s = SightSettings.default
+        s.workHours = .default
         s.workHours.days = []
         let start = date(day: 20, hour: 10)
         XCTAssertEqual(ReminderPlanner.plan(settings: s, anchor: start, now: start, calendar: calendar), [])

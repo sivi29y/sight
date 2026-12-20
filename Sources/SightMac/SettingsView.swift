@@ -5,6 +5,7 @@ import SightCore
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var newApp = ""
 
     private let weekdays: [(Int, String)] = {
         let symbols = Calendar.current.shortWeekdaySymbols   // Sunday first
@@ -21,6 +22,36 @@ struct SettingsView: View {
                     Text("Break length \(model.settings.breakSeconds) s")
                 }
                 Toggle("Gentle sound when a break ends", isOn: $model.settings.soundEnabled)
+            }
+            Section {
+                Toggle("YouTube is playing", isOn: $model.settings.pauseForYouTube)
+                ForEach(model.settings.pauseApps, id: \.self) { app in
+                    HStack {
+                        Text("\(app) is open")
+                        Spacer()
+                        Button {
+                            model.settings.pauseApps.removeAll { $0 == app }
+                        } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .help("Remove \(app)")
+                    }
+                }
+                HStack {
+                    TextField("Add an app by name", text: $newApp)
+                        .onSubmit(addApp)
+                    Menu("Open Apps") {
+                        ForEach(openAppNames, id: \.self) { name in
+                            Button(name) { newApp = name; addApp() }
+                        }
+                    }
+                    .fixedSize()
+                    Button("Add", action: addApp).disabled(newApp.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } header: {
+                Text("No breaks while")
+            } footer: {
+                Text("For YouTube in a browser, macOS asks once whether Sight may read the browser's tab addresses. Without that, any video playing in the browser counts.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Work hours") {
                 Toggle("Only remind me during work hours", isOn: $model.settings.workHours.enabled)
@@ -41,8 +72,22 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
-        .fixedSize()
+        .frame(width: 460, height: 640)
+    }
+
+    private var openAppNames: [String] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap(\.localizedName)
+            .filter { $0 != "Sight" && !model.settings.pauseApps.contains($0) }
+            .sorted()
+    }
+
+    private func addApp() {
+        let name = newApp.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !model.settings.pauseApps.contains(name) else { return }
+        model.settings.pauseApps.append(name)
+        newApp = ""
     }
 
     private func minutes(_ path: WritableKeyPath<SightSettings, Int>) -> Binding<Int> {

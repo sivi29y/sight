@@ -10,6 +10,8 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var clock: BreakClock
     @Published private(set) var inCall = false
+    /// Why breaks are off right now ("Logic Pro is open", "YouTube is playing").
+    @Published private(set) var pauseReason: String?
     @Published var settings: SightSettings {
         didSet {
             guard settings != oldValue else { return }
@@ -56,16 +58,25 @@ final class AppModel: ObservableObject {
         let fullscreenVideo = keptAwake && SystemSignals.frontmostAppIsFullscreen()
         inCall = call
 
+        var reason: String?
+        if let app = PauseDetectors.openPauseApp(settings: settings) {
+            reason = "\(app) is open"
+        } else if settings.pauseForYouTube && keptAwake && PauseDetectors.youTubePlaying() {
+            reason = "YouTube is playing"
+        }
+        if reason != pauseReason { pauseReason = reason }
+
         let sample = ActivitySample(
             restSeconds: rest,
             displayKeptAwake: keptAwake && awaySince == nil,
             mustWait: call || fullscreenVideo,
-            withinWorkHours: settings.workHours.contains(now))
+            withinWorkHours: settings.workHours.contains(now),
+            suppressed: reason != nil)
         let events = clock.tick(now: now, elapsed: elapsed, sample: sample)
         if UserDefaults.standard.bool(forKey: "debugLog") {
             // Enable with: defaults write com.tripletwenty.sight.mac debugLog -bool true
-            NSLog("Sight tick rest=%.0f keptAwake=%d call=%d fsVideo=%d active=%.0f/%.0f phase=%@ events=%@",
-                  rest, keptAwake, call, fullscreenVideo, clock.activeSeconds, clock.targetSeconds,
+            NSLog("Sight tick rest=%.0f keptAwake=%d call=%d fsVideo=%d paused=%@ active=%.0f/%.0f phase=%@ events=%@",
+                  rest, keptAwake, call, fullscreenVideo, reason ?? "-", clock.activeSeconds, clock.targetSeconds,
                   String(describing: clock.phase), String(describing: events))
         }
         if events.contains(.breakDue) { showBreak() }
@@ -151,7 +162,7 @@ final class AppModel: ObservableObject {
 
     var menuBarTitle: String {
         switch clock.phase {
-        case .paused: return "paused"
+        case .paused, .suppressed: return "paused"
         case .offHours: return "off"
         case .onBreak, .due: return "now"
         case .waiting: return "wait"
@@ -166,6 +177,7 @@ final class AppModel: ObservableObject {
         case .paused(let until):
             return "Paused until \(until.formatted(date: Calendar.current.isDateInToday(until) ? .omitted : .abbreviated, time: .shortened))"
         case .offHours: return "Outside work hours"
+        case .suppressed: return "No breaks while \(pauseReason ?? "an editor is open")"
         case .onBreak, .due: return "Break time"
         case .waiting: return inCall ? "Break waiting for your call to end" : "Break waiting for the video to end"
         case .counting:
