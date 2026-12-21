@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple eye inside a rounded box, matching the Mac and iPhone icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6"
+        android:pathData="M42,33 L66,33 A9,9 0 0,1 75,42 L75,66 A9,9 0 0,1 66,75 L42,75 A9,9 0 0,1 33,66 L33,42 A9,9 0 0,1 42,33 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineJoin="round"
+        android:pathData="M38,54 C43,44.5 65,44.5 70,54 C65,63.5 43,63.5 38,54 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M47.6,54 a6.4,6.4 0 1,0 12.8,0 a6.4,6.4 0 1,0 -12.8,0 Z" />
+    <path android:fillColor="#173D66"
+        android:pathData="M53.1,52.6 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0 Z" />
+</vector>

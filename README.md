@@ -2,7 +2,7 @@
 
 A free 20-20-20 eye break reminder. After 20 minutes of **real screen time**, it asks you to look about 6 metres away for 20 seconds. Looking away on your own counts as a break, so you aren't nagged.
 
-This repository holds the Mac menu bar app and the iPhone app.
+This repository holds the Mac menu bar app, the iPhone app and the Android app.
 
 ## Mac app
 
@@ -58,6 +58,26 @@ The project uses automatic signing with no team set, so pick your own team in Xc
 
 The Mac and iPhone each keep their own break clock; they don't sync.
 
+## Android app
+
+- Counts only time the screen is on and unlocked. The screen off or locked for 20 seconds or more counts as a break.
+- Shows the same soft break screen over any app, with the countdown and Skip. Typing still reaches the app underneath. If "display over other apps" isn't allowed, breaks come as notifications instead.
+- A due break waits while you're on a call.
+- Vibrates when a break starts, and plays a sound and vibrates when it ends. Both can be switched off.
+- A small ongoing "Sight is on" notification shows the time to the next break, with Break now and Pause 1 hour buttons. Android needs this notification to keep Sight running.
+- Starts again after the phone restarts, if it was on.
+
+### Try it
+
+Open `android/` in Android Studio and press Run. Or, from `android/`:
+
+```sh
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # timer rule tests
+```
+
+Needs Android 8 or later. It's built for Android 16 (API 36), with no third-party libraries.
+
 ## Layout
 
 - `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
@@ -65,6 +85,7 @@ The Mac and iPhone each keep their own break clock; they don't sync.
 - `Sources/SightMac`: the menu bar app (system signals, overlay, settings).
 - `scripts/build-app.sh`: bundles and ad-hoc signs the Mac `Sight.app`.
 - `iOS/`: the iPhone app's Xcode project. It uses SightCore from this package.
+- `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 
 ## Not done yet
 
