@@ -80,7 +80,8 @@ While you're active at the Mac, the iPhone and Watch stay quiet, because the Mac
 - Counts only time the screen is on and unlocked. The screen off or locked for 20 seconds or more counts as a break.
 - Shows the same soft break screen over any app, with the countdown and Skip. Typing still reaches the app underneath. If "display over other apps" isn't allowed, breaks come as notifications instead.
 - A due break waits while you're on a call.
-- Vibrates when a break starts, and plays a sound and vibrates when it ends. Both can be switched off.
+- Never vibrates. Plays a sound when a break ends, which can be switched off.
+- With a Wear OS watch, taps your wrist instead (see below). "Tap my wrist" switches that off.
 - A small ongoing "Sight is on" notification shows the time to the next break, with Break now and Pause 1 hour buttons. Android needs this notification to keep Sight running.
 - Starts again after the phone restarts, if it was on.
 
@@ -93,7 +94,19 @@ Open `android/` in Android Studio and press Run. Or, from `android/`:
 ./gradlew testDebugUnitTest    # timer rule tests
 ```
 
-Needs Android 8 or later. It's built for Android 16 (API 36), with no third-party libraries.
+Needs Android 8 or later. It's built for Android 16 (API 36). Its only library is Google's Wear OS link (`play-services-wearable`), used to reach the watch.
+
+## Wear OS watch app
+
+- When the phone's break starts, the phone tells the watch app directly, not through a phone notification, so it works even on watches that hold back phone notifications while the phone is in use.
+- The watch taps twice, with no sound, and shows "Look about 6 m away". Tapping it opens a full-screen countdown. One short tap when the break is over.
+- Do Not Disturb, Theater and Bedtime modes keep it quiet.
+- The watch times the end of the break itself, so the end tap is on time even if Bluetooth is slow.
+- "Try a break in 5 s" on the watch tests it without the phone.
+- Needs Wear OS 3 or later, and the same app ID and signing key as the phone app (Wear OS only links matching apps).
+
+Build it from `android/` with `./gradlew :wear:assembleDebug` (`wear/build/outputs/apk/debug/wear-debug.apk`), or choose the `wear` configuration in Android Studio with a Wear OS emulator or watch.
+
 
 ## Windows app
 
@@ -127,6 +140,7 @@ This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Window
 - `iOS/`: the Xcode project for the iPhone app (`Sight/`) and the Watch app (`SightWatch/`). Both use SightCore from this package.
 - `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules, which run and are tested on any OS.
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
+- `android/wear/`: the Wear OS watch app.
 
 ## Not done yet
 

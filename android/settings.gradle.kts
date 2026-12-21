@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Sight"
-include(":app")
+include(":app", ":wear")

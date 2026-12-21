@@ -131,7 +131,8 @@ class MainActivity : Activity() {
         stepper("Break length ${s.breakSeconds} s", { save(s.copy(breakSeconds = (s.breakSeconds - 5).coerceAtLeast(10))) },
             { save(s.copy(breakSeconds = (s.breakSeconds + 5).coerceAtMost(120))) })
         switch("Sound when a break ends", s.soundEnabled) { save(s.copy(soundEnabled = it)) }
-        switch("Vibrate", s.vibrate) { save(s.copy(vibrate = it)) }
+        switch("Tap my wrist (Wear OS watch)", s.watchTap) { save(s.copy(watchTap = it)) }
+        content.addView(label("Needs Sight installed on the watch. The phone itself never vibrates.", 14f).apply { alpha = 0.6f })
 
         section("Work hours")
         switch("Only during work hours", s.workHours.enabled) { save(s.copy(workHours = s.workHours.copy(enabled = it))) }

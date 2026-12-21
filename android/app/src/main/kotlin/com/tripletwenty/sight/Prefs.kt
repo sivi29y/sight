@@ -22,7 +22,7 @@ object Prefs {
             breakSeconds = p.getInt("breakSeconds", d.breakSeconds),
             snoozeSeconds = p.getInt("snoozeSeconds", d.snoozeSeconds),
             soundEnabled = p.getBoolean("soundEnabled", d.soundEnabled),
-            vibrate = p.getBoolean("vibrate", d.vibrate),
+            watchTap = p.getBoolean("watchTap", d.watchTap),
             workHours = WorkHours(
                 enabled = p.getBoolean("workHours.enabled", d.workHours.enabled),
                 days = p.getStringSet("workHours.days", null)?.mapNotNull { it.toIntOrNull() }?.toSet()
@@ -39,7 +39,7 @@ object Prefs {
             .putInt("breakSeconds", s.breakSeconds)
             .putInt("snoozeSeconds", s.snoozeSeconds)
             .putBoolean("soundEnabled", s.soundEnabled)
-            .putBoolean("vibrate", s.vibrate)
+            .putBoolean("watchTap", s.watchTap)
             .putBoolean("workHours.enabled", s.workHours.enabled)
             .putStringSet("workHours.days", s.workHours.days.map { it.toString() }.toSet())
             .putInt("workHours.start", s.workHours.startMinute)

@@ -11,7 +11,8 @@ data class SightSettings(
     val breakSeconds: Int = 20,
     val snoozeSeconds: Int = 2 * 60,
     val soundEnabled: Boolean = true,
-    val vibrate: Boolean = true,
+    /** Tap the wrist on a paired Wear OS watch with Sight installed. The phone never vibrates. */
+    val watchTap: Boolean = true,
     val workHours: WorkHours = WorkHours(),
 ) {
     fun sanitized(): SightSettings {

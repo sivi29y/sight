@@ -17,9 +17,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.app.KeyguardManager
 import com.tripletwenty.sight.core.ActivitySample
 import com.tripletwenty.sight.core.BreakClock
@@ -103,6 +100,7 @@ class SightService : Service() {
         handler.removeCallbacksAndMessages(null)
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         overlay.close()
+        if (clock.isOnBreak) WatchLink.breakCancelled(this)
         current = null
         super.onDestroy()
     }
@@ -185,10 +183,11 @@ class SightService : Service() {
     private fun showBreak() {
         if (clock.isOnBreak) return
         clock.startBreak(System.currentTimeMillis())
-        buzz(longArrayOf(0, 120, 120, 120))
         val seconds = clock.settings.breakSeconds
+        if (clock.settings.watchTap) WatchLink.breakStarted(this, seconds)
         val shown = overlay.show(seconds, onFinish = { finishBreak() }, onSkip = {
             clock.skipBreak()
+            WatchLink.breakCancelled(this)
             updateStatus(force = true)
         })
         if (!shown) {
@@ -207,18 +206,8 @@ class SightService : Service() {
         if (clock.settings.soundEnabled) {
             try { RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))?.play() } catch (_: Exception) {}
         }
-        buzz(longArrayOf(0, 250))
+        if (clock.settings.watchTap) WatchLink.breakDone(this)
         updateStatus(force = true)
-    }
-
-    private fun buzz(pattern: LongArray) {
-        if (!clock.settings.vibrate) return
-        val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(VibratorManager::class.java).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION") getSystemService(Vibrator::class.java)
-        }
-        vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 
     // MARK: Notifications
