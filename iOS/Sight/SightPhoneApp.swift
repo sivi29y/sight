@@ -26,6 +26,7 @@ extension SightPhoneApp {
     ///   -demoOverlay  show the break overlay now
     ///   -demoWatch    remind on the Apple Watch
     ///   -noPrompt     with -demoStart: don't ask for notification permission
+    ///   -testAlert    one real break alert 90 seconds after launch
     @MainActor
     private func debugLaunchActions() async {
         #if DEBUG
@@ -33,6 +34,7 @@ extension SightPhoneApp {
         if args.contains("-demoWatch") { model.alertDevice = .watch }
         if args.contains("-demoStart") && !model.isRunning { await model.start(askPermission: !args.contains("-noPrompt")) }
         if args.contains("-demoOverlay") { model.lookAwayArrived(at: Date()) }
+        if args.contains("-testAlert") { await model.scheduleTestAlert(in: 90) }
         #endif
     }
 }

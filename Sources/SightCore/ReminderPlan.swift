@@ -7,6 +7,12 @@ public struct PlannedReminder: Equatable, Sendable {
     public var date: Date
     /// Stable per cycle, so a cycle's two alerts can be found together.
     public var cycleStart: Date
+
+    public init(kind: Kind, date: Date, cycleStart: Date) {
+        self.kind = kind
+        self.date = date
+        self.cycleStart = cycleStart
+    }
 }
 
 /// What the Mac shares through iCloud: when you last took a break, and when

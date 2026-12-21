@@ -154,6 +154,9 @@ final class PhoneModel: ObservableObject {
         // (iOS gives a closed app no chance to do this when a new one arrives, so it
         // happens whenever Sight opens or gets background time.)
         center.removeAllDeliveredNotifications()
+        #if DEBUG
+        await addTestAlert()
+        #endif
         guard isRunning else { pending = []; return }
 
         let now = Date()
@@ -193,6 +196,25 @@ final class PhoneModel: ObservableObject {
     private var alertSound: UNNotificationSound {
         settings.soundEnabled ? .default : UNNotificationSound(named: UNNotificationSoundName("silence.caf"))
     }
+
+    #if DEBUG
+    /// -testAlert: one real "Look away" alert, with the current Sound setting, shortly after launch.
+    private var testAlertAt: Date?
+
+    func scheduleTestAlert(in seconds: TimeInterval) async {
+        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        testAlertAt = Date().addingTimeInterval(seconds)
+        await addTestAlert()
+    }
+
+    /// Re-added on every reschedule, which clears pending alerts.
+    private func addTestAlert() async {
+        guard let at = testAlertAt, at.timeIntervalSinceNow > 1 else { return }
+        let r = PlannedReminder(kind: .lookAway, date: at, cycleStart: at)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: at.timeIntervalSinceNow, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: "sight.test", content: content(for: r), trigger: trigger))
+    }
+    #endif
 
     private func content(for r: PlannedReminder) -> UNNotificationContent {
         let c = UNMutableNotificationContent()
