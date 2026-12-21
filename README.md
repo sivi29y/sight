@@ -25,7 +25,7 @@ Requires macOS 13 or later and Xcode command line tools.
 scripts/build-app.sh --install   # builds, copies to ~/Applications, opens it
 ```
 
-Or run `scripts/build-app.sh` and open `build/Sight.app`. It signs with your Apple Development certificate for your team if the keychain has one, otherwise ad hoc, which is fine on this Mac. To test quickly, set the break interval to 1 minute in Settings, or use **Take a Break Now**.
+Or run `scripts/build-app.sh` and open `build/Sight.app`. Set `TEAM_ID` to sign with your Apple Development certificate for that team; otherwise it signs ad hoc, which is fine on your own Mac. To test quickly, set the break interval to 1 minute in Settings, or use **Take a Break Now**.
 
 Debug log of each tick (idle, call, video, phase):
 
@@ -50,7 +50,7 @@ Debug launch arguments (Edit Scheme › Run › Arguments): `-demoStart` starts 
 
 ### On your iPhone
 
-The project is set to your team with automatic signing.
+The project uses automatic signing with no team set, so pick your own team in Xcode (target › Signing & Capabilities) the first time.
 
 1. In Xcode › Settings › Accounts, make sure your Apple ID for that team is signed in.
 2. Connect the iPhone (or pair it over Wi-Fi). On the phone, turn on Settings › Privacy & Security › Developer Mode if asked.
