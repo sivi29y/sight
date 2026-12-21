@@ -15,6 +15,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Sight"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/Sight.icns "$APP/Contents/Resources/Sight.icns"
 IDENTITY=""
 if [[ -n "$TEAM_ID" ]]; then
     IDENTITY="$(security find-identity -v -p codesigning | grep "Apple Development" | grep "($TEAM_ID)" | head -1 | sed -E 's/^ *[0-9]+\) ([0-9A-F]{40}).*/\1/' || true)"

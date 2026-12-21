@@ -5,6 +5,7 @@
     <key>CFBundleName</key><string>Sight</string>
     <key>CFBundleDisplayName</key><string>Sight</string>
     <key>CFBundleIdentifier</key><string>com.tripletwenty.sight.mac</string>
+    <key>CFBundleIconFile</key><string>Sight</string>
     <key>CFBundleExecutable</key><string>Sight</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
