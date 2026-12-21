@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     private var lastTick = Date()
     private var awaySince: Date?
     private let tickInterval: TimeInterval = 5
+    /// Last time "you're at the Mac" went to iCloud (at most once a minute).
+    private var lastPublished = Date.distantPast
 
     private init() {
         let s = SettingsStore.load()
@@ -81,6 +83,15 @@ final class AppModel: ObservableObject {
                   String(describing: clock.phase), String(describing: events))
         }
         if events.contains(.breakDue) { showBreak() }
+        if events.contains(.restedNaturally) { CloudBreakState.publish(SharedBreakState(lastBreak: now)) }
+
+        // Tell the iPhone and Watch (through iCloud) that you're here, so they stay quiet.
+        let atMac = awaySince == nil && rest < Double(settings.breakSeconds)
+            && [.counting, .waiting, .due].contains(clock.phase)
+        if atMac && now.timeIntervalSince(lastPublished) >= 60 {
+            lastPublished = now
+            CloudBreakState.publish(SharedBreakState(macActiveAt: now))
+        }
     }
 
     // MARK: Break
@@ -93,6 +104,7 @@ final class AppModel: ObservableObject {
             onFinish: { [weak self] in
                 guard let self else { return }
                 self.clock.finishBreak(now: Date())
+                CloudBreakState.publish(SharedBreakState(lastBreak: Date()))
                 if self.settings.soundEnabled { NSSound(named: "Glass")?.play() }
             },
             onSkip: { [weak self] in

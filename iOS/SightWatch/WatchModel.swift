@@ -28,7 +28,15 @@ final class WatchModel: ObservableObject {
 
     /// The iPhone sent its copy.
     func received(_ remote: ReminderState) {
-        guard remote.changedAt > state.changedAt else { return }
+        guard remote.changedAt > state.changedAt else {
+            // Same settings, but the Mac quiet time from iCloud moved.
+            if remote.quietUntil != state.quietUntil {
+                state.quietUntil = remote.quietUntil
+                state.save()
+                Task { await reschedule() }
+            }
+            return
+        }
         state = remote
         state.save()
         Task { await reschedule() }
@@ -68,7 +76,7 @@ final class WatchModel: ObservableObject {
         center.removeAllDeliveredNotifications()
         let now = Date()
         let plan = state.running
-            ? ReminderPlanner.plan(settings: state.settings, anchor: state.anchor, now: now) : []
+            ? ReminderPlanner.plan(settings: state.settings, anchor: state.anchor, now: now, quietUntil: state.quietUntil) : []
         nextBreak = plan.first(where: { $0.kind == .lookAway })?.date
         WatchSide.scheduleRefresh()
         guard alertsHere else { return }

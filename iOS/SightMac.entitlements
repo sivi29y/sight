@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Lets Sight ask browsers for their tab addresses (YouTube check). -->
+    <key>com.apple.security.automation.apple-events</key><true/>
+    <!-- iCloud key-value store shared with the iPhone app: breaks and "at the Mac". -->
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key>
+    <string>$(TeamIdentifierPrefix)com.tripletwenty.sight</string>
+</dict>
+</plist>

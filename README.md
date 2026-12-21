@@ -67,6 +67,14 @@ It comes inside the iPhone app. On the iPhone, **Remind me on** chooses where al
 
 The iPhone and Watch keep the same schedule and settings over the direct Watch link (Bluetooth or Wi-Fi), with no iCloud. Start, Stop, "I just took a break" and the switch work from either one. If the Watch is unpaired or Sight is removed from it, the iPhone gives the alerts again.
 
+## Mac ↔ iPhone and Watch sync (iCloud)
+
+While you're active at the Mac, the iPhone and Watch stay quiet, because the Mac reminds you. Breaks you take at the Mac also restart their 20 minutes. The Mac shares two times through iCloud's key-value store: "last break" and "at the Mac". That's a few hundred bytes, and Apple doesn't count it against your iCloud storage.
+
+- **It needs your developer team.** Put it in `iOS/Local.xcconfig` (git ignores this file) as `DEVELOPMENT_TEAM = XXXXXXXXXX`. Then build the Mac app from Xcode with the **Sight (Mac)** scheme, and the iPhone app with **Sight**. The first Run from Xcode registers your Mac (or iPhone) with your team, which Apple needs before it signs apps with iCloud.
+- **The iPhone catches up when it gets the chance:** when Sight opens, when iOS gives it background time, or while it's running. iOS doesn't let it listen all the time, so an alert can still come shortly after you were at the Mac.
+- **`scripts/build-app.sh` still works, without sync.** The Mac app runs exactly as before; it just keeps its breaks to itself.
+
 ## Android app
 
 - Counts only time the screen is on and unlocked. The screen off or locked for 20 seconds or more counts as a break.

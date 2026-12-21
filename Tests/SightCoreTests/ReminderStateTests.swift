@@ -34,3 +34,23 @@ final class ReminderStateTests: XCTestCase {
         XCTAssertNil(ReminderState(message: ["other": 1]))
     }
 }
+
+final class MacQuietTests: XCTestCase {
+    func testQuietForOneIntervalAfterMacActivity() {
+        let t = Date(timeIntervalSince1970: 10_000)
+        let s = SharedBreakState(macActiveAt: t)
+        XCTAssertEqual(s.quietUntil(interval: 1200, now: t.addingTimeInterval(60)), t.addingTimeInterval(1200))
+        XCTAssertNil(s.quietUntil(interval: 1200, now: t.addingTimeInterval(1300)))
+        XCTAssertNil(SharedBreakState().quietUntil(interval: 1200, now: t))
+    }
+
+    func testOldStateWithoutQuietUntilStillDecodes() throws {
+        var s = ReminderState(running: true)
+        s.quietUntil = nil
+        let data = try JSONEncoder().encode(s)
+        var json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        json.removeValue(forKey: "quietUntil")
+        let back = try JSONDecoder().decode(ReminderState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(back, s)
+    }
+}

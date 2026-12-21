@@ -9,7 +9,8 @@ public struct PlannedReminder: Equatable, Sendable {
     public var cycleStart: Date
 }
 
-/// The break clock shared between devices (through iCloud, in a later step).
+/// What the Mac shares through iCloud: when you last took a break, and when
+/// you were last active at the Mac.
 public struct SharedBreakState: Codable, Equatable, Sendable {
     /// When any device last saw a break end.
     public var lastBreak: Date?
@@ -27,6 +28,15 @@ public struct SharedBreakState: Codable, Equatable, Sendable {
     public func macIsActive(at now: Date) -> Bool {
         guard let t = macActiveAt else { return false }
         return now.timeIntervalSince(t) < Self.macActiveWindow && now >= t
+    }
+
+    /// Until when the iPhone and Watch stay quiet because you were at the Mac:
+    /// the Mac reminds you, so they wait one full interval after your last Mac
+    /// activity. Nil if that's already past.
+    public func quietUntil(interval: Int, now: Date) -> Date? {
+        guard let t = macActiveAt else { return nil }
+        let until = t.addingTimeInterval(TimeInterval(interval))
+        return until > now ? until : nil
     }
 
     /// Keep the newer of each value.

@@ -15,6 +15,9 @@ public struct ReminderState: Codable, Equatable, Sendable {
     public var anchor: Date
     public var device: AlertDevice
     public var settings: SightSettings
+    /// No alerts before this: you were at the Mac, which reminds you (from iCloud).
+    /// Set by the iPhone; not a user change, so it doesn't move `changedAt`.
+    public var quietUntil: Date?
     /// When this was last changed on either device; the newer copy wins.
     public var changedAt: Date
 

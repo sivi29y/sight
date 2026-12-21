@@ -5,3 +5,6 @@ build/
 xcuserdata/
 DerivedData/
 .DS_Store
+
+# Your developer team, kept on this Mac only
+iOS/Local.xcconfig

@@ -1,0 +1,7 @@
+// Code signing for every target. Your developer team goes in Local.xcconfig,
+// next to this file, which git ignores, so the team ID never leaves this Mac:
+//
+//     DEVELOPMENT_TEAM = XXXXXXXXXX
+//
+// Without it, simulator builds still work; device builds and iCloud sync need it.
+#include? "Local.xcconfig"

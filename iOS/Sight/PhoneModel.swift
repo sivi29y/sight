@@ -55,8 +55,19 @@ final class PhoneModel: ObservableObject {
 
     /// What this iPhone shares with the Watch.
     var state: ReminderState {
-        ReminderState(running: isRunning, anchor: max(anchor, shared.lastBreak ?? .distantPast),
-                      device: alertDevice, settings: settings, changedAt: changedAt)
+        var s = ReminderState(running: isRunning, anchor: max(anchor, shared.lastBreak ?? .distantPast),
+                              device: alertDevice, settings: settings, changedAt: changedAt)
+        s.quietUntil = quietUntil
+        return s
+    }
+
+    /// From iCloud: you were at the Mac recently, so the Mac does the reminding until then.
+    private(set) var quietUntil: Date?
+    private var cloudToken: NSObjectProtocol?
+
+    /// Follow the Mac's activity and breaks through iCloud.
+    func watchCloud() {
+        cloudToken = CloudBreakState.observe { Task { @MainActor in await PhoneModel.shared.reschedule() } }
     }
 
     /// A change made here: stamp it, save it and send it to the Watch.
@@ -146,10 +157,17 @@ final class PhoneModel: ObservableObject {
         guard isRunning else { pending = []; return }
 
         let now = Date()
+        if let cloud = CloudBreakState.read() {
+            shared = shared.merged(with: cloud)
+            BreakStateStore.save(shared)
+        }
         let effectiveAnchor = max(anchor, shared.lastBreak ?? .distantPast)
-        let quietUntil = shared.macIsActive(at: now)
-            ? shared.macActiveAt?.addingTimeInterval(SharedBreakState.macActiveWindow) : nil
-        let plan = ReminderPlanner.plan(settings: settings, anchor: effectiveAnchor, now: now, quietUntil: quietUntil)
+        let quiet = shared.quietUntil(interval: settings.intervalSeconds, now: now)
+        if quiet != quietUntil {
+            quietUntil = quiet
+            WatchLink.shared.send(state)   // the Watch stays quiet too
+        }
+        let plan = ReminderPlanner.plan(settings: settings, anchor: effectiveAnchor, now: now, quietUntil: quiet)
         pending = plan
         // With "Apple Watch" chosen, the Watch alerts and this iPhone stays quiet.
         guard state.alertsHere(on: .iPhone, watchAvailable: watchAvailable) else { return }
