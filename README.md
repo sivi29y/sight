@@ -2,7 +2,7 @@
 
 A free 20-20-20 eye break reminder. After 20 minutes of **real screen time**, it asks you to look about 6 metres away for 20 seconds. Looking away on your own counts as a break, so you aren't nagged.
 
-This repository holds the Mac menu bar app, the iPhone app and the Android app.
+This repository holds the Mac menu bar app, the iPhone app, the Android app and the Windows app.
 
 ## Mac app
 
@@ -78,6 +78,29 @@ Open `android/` in Android Studio and press Run. Or, from `android/`:
 
 Needs Android 8 or later. It's built for Android 16 (API 36), with no third-party libraries.
 
+## Windows app
+
+- A tray app. Right-click the tray icon for Take a Break Now, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break, Settings and Quit. Hovering shows the time to the next break.
+- Counts only active time, from how long since your last keyboard or mouse input. 20 seconds or more with no input counts as a break, and so do locking the screen and sleep.
+- A due break waits while the camera or microphone is in use. It reads the same record as Windows' privacy indicator.
+- **No breaks while an editor is open**: Ableton Live, FL Studio, REAPER, Cubase, Nuendo, Studio One, Pro Tools, Bitwig Studio, Reason, Premiere Pro or DaVinci Resolve. You can edit the list in Settings. It's matched against the start of the program's process name.
+- **No breaks while YouTube is open**: a browser window (not minimized) whose current tab is YouTube, or the YouTube app. Browsers put the tab's title in the window title, so no permission is needed. This means a YouTube tab that's showing, playing or not.
+- The break screen covers every display with a countdown and Skip, and never takes focus from your app. A gentle sound plays at the end.
+- Starts at sign-in. You can turn this off in Settings, which are saved in `%APPDATA%\Sight\settings.json`.
+
+### Build
+
+From `windows/` (works on a Mac too; the app only runs on Windows):
+
+```sh
+dotnet test SightCore.Tests                       # timer rule tests
+dotnet publish Sight -c Release -r win-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:EnableCompressionInSingleFile=true -o publish/win-x64
+```
+
+This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Windows 10 and 11. Use `-r win-arm64` for ARM PCs. It isn't code-signed, so Windows shows "Windows protected your PC" until it's signed or comes from the Microsoft Store.
+
 ## Layout
 
 - `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
@@ -85,6 +108,7 @@ Needs Android 8 or later. It's built for Android 16 (API 36), with no third-part
 - `Sources/SightMac`: the menu bar app (system signals, overlay, settings).
 - `scripts/build-app.sh`: bundles and ad-hoc signs the Mac `Sight.app`.
 - `iOS/`: the iPhone app's Xcode project. It uses SightCore from this package.
+- `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules, which run and are tested on any OS.
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 
 ## Not done yet
