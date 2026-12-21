@@ -80,6 +80,10 @@ final class PhoneModel: ObservableObject {
     func reschedule() async {
         await refreshAuthorization()
         center.removeAllPendingNotificationRequests()
+        // Old alerts are no use once they're past: clear them so they don't pile up.
+        // (iOS gives a closed app no chance to do this when a new one arrives, so it
+        // happens whenever Sight opens or gets background time.)
+        center.removeAllDeliveredNotifications()
         guard isRunning else { pending = []; return }
 
         let now = Date()
