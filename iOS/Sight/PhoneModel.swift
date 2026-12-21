@@ -13,16 +13,30 @@ final class PhoneModel: ObservableObject {
         didSet {
             guard settings != oldValue else { return }
             SettingsStore.save(settings)
+            if !applyingRemote { changed() }
             Task { await reschedule() }
         }
     }
     @Published private(set) var isRunning: Bool
+    /// Where the alerts come from: this iPhone, or the Apple Watch alone.
+    @Published var alertDevice: AlertDevice {
+        didSet {
+            guard alertDevice != oldValue else { return }
+            if !applyingRemote { changed() }
+            Task { await reschedule() }
+        }
+    }
+    /// A paired Apple Watch with Sight installed.
+    @Published private(set) var watchAvailable = false
     @Published private(set) var pending: [PlannedReminder] = []
     @Published private(set) var authorization: UNAuthorizationStatus = .notDetermined
     /// Non-nil while the in-app break overlay is showing.
     @Published private(set) var overlayEndsAt: Date?
 
     private var anchor: Date
+    private var changedAt: Date
+    /// True while applying the Watch's copy, so it isn't sent straight back.
+    private var applyingRemote = false
     private var shared: SharedBreakState
     private let center = UNUserNotificationCenter.current()
     private let defaults = UserDefaults.standard
@@ -31,26 +45,70 @@ final class PhoneModel: ObservableObject {
         settings = SettingsStore.load()
         isRunning = defaults.bool(forKey: "running")
         anchor = defaults.object(forKey: "anchor") as? Date ?? Date()
+        let saved = ReminderState.load()
+        alertDevice = saved?.device ?? .iPhone
+        changedAt = saved?.changedAt ?? .distantPast
         shared = BreakStateStore.load()
+    }
+
+    // MARK: Apple Watch
+
+    /// What this iPhone shares with the Watch.
+    var state: ReminderState {
+        ReminderState(running: isRunning, anchor: max(anchor, shared.lastBreak ?? .distantPast),
+                      device: alertDevice, settings: settings, changedAt: changedAt)
+    }
+
+    /// A change made here: stamp it, save it and send it to the Watch.
+    private func changed() {
+        changedAt = Date()
+        state.save()
+        WatchLink.shared.send(state)
+    }
+
+    /// The Watch sent its copy (Start or Stop there, a break taken, a setting changed).
+    func received(_ remote: ReminderState) {
+        guard remote.changedAt > changedAt else { return }
+        applyingRemote = true
+        defer { applyingRemote = false }
+        changedAt = remote.changedAt
+        isRunning = remote.running
+        anchor = remote.anchor
+        defaults.set(isRunning, forKey: "running")
+        defaults.set(anchor, forKey: "anchor")
+        if alertDevice != remote.device { alertDevice = remote.device }
+        if settings != remote.settings { settings = remote.settings }
+        state.save()
+        Task { await reschedule() }
+    }
+
+    func watchAvailabilityChanged(_ available: Bool) {
+        guard watchAvailable != available else { return }
+        watchAvailable = available
+        Task { await reschedule() }
     }
 
     var nextBreak: Date? { pending.first(where: { $0.kind == .lookAway })?.date }
 
     // MARK: Start and stop
 
-    func start() async {
-        do {
-            _ = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-        } catch {
-            NSLog("Sight: notification permission request failed: \(error)")
+    func start(askPermission: Bool = true) async {
+        if askPermission {
+            do {
+                _ = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            } catch {
+                NSLog("Sight: notification permission request failed: \(error)")
+            }
         }
         await refreshAuthorization()
         setRunning(true, anchor: Date())
+        changed()
         await reschedule()
     }
 
     func stop() {
         setRunning(false, anchor: anchor)
+        changed()
         overlayEndsAt = nil
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -63,6 +121,7 @@ final class PhoneModel: ObservableObject {
         shared.lastBreak = now
         BreakStateStore.save(shared)
         setRunning(isRunning, anchor: now)
+        changed()
         await reschedule()
     }
 
@@ -91,6 +150,9 @@ final class PhoneModel: ObservableObject {
         let quietUntil = shared.macIsActive(at: now)
             ? shared.macActiveAt?.addingTimeInterval(SharedBreakState.macActiveWindow) : nil
         let plan = ReminderPlanner.plan(settings: settings, anchor: effectiveAnchor, now: now, quietUntil: quietUntil)
+        pending = plan
+        // With "Apple Watch" chosen, the Watch alerts and this iPhone stays quiet.
+        guard state.alertsHere(on: .iPhone, watchAvailable: watchAvailable) else { return }
 
         for reminder in plan {
             let request = UNNotificationRequest(
@@ -102,7 +164,6 @@ final class PhoneModel: ObservableObject {
                     repeats: false))
             do { try await center.add(request) } catch { NSLog("Sight: scheduling failed: \(error)") }
         }
-        pending = plan
         showOverlayIfMidBreak(now: now)
     }
 
@@ -154,6 +215,7 @@ final class PhoneModel: ObservableObject {
         overlayEndsAt = nil
         shared.lastBreak = ends
         BreakStateStore.save(shared)
+        changed()
     }
 
     func overlaySkipped() {

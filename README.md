@@ -58,6 +58,15 @@ The project uses automatic signing with no team set, so pick your own team in Xc
 
 The Mac and iPhone each keep their own break clock; they don't sync.
 
+## Apple Watch app
+
+It comes inside the iPhone app. On the iPhone, **Remind me on** chooses where alerts come from:
+
+- **iPhone** (default): alerts come from the iPhone. They reach the Watch when the phone is locked.
+- **Apple Watch**: the Watch gives the alerts every 20 minutes, even while you're using the iPhone. Each one taps your wrist and shows in full when you raise it. The iPhone stays quiet. While Sight is open on the Watch, a break shows a full-screen countdown.
+
+The iPhone and Watch keep the same schedule and settings over the direct Watch link (Bluetooth or Wi-Fi), with no iCloud. Start, Stop, "I just took a break" and the switch work from either one. If the Watch is unpaired or Sight is removed from it, the iPhone gives the alerts again.
+
 ## Android app
 
 - Counts only time the screen is on and unlocked. The screen off or locked for 20 seconds or more counts as a break.
@@ -107,7 +116,7 @@ This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Window
 - `Tests/SightCoreTests`: unit tests, run with `swift test`.
 - `Sources/SightMac`: the menu bar app (system signals, overlay, settings).
 - `scripts/build-app.sh`: bundles and ad-hoc signs the Mac `Sight.app`.
-- `iOS/`: the iPhone app's Xcode project. It uses SightCore from this package.
+- `iOS/`: the Xcode project for the iPhone app (`Sight/`) and the Watch app (`SightWatch/`). Both use SightCore from this package.
 - `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules, which run and are tested on any OS.
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 

@@ -24,11 +24,14 @@ extension SightPhoneApp {
     /// Debug builds only: launch arguments for trying Sight in the simulator.
     ///   -demoStart    start reminders right away
     ///   -demoOverlay  show the break overlay now
+    ///   -demoWatch    remind on the Apple Watch
+    ///   -noPrompt     with -demoStart: don't ask for notification permission
     @MainActor
     private func debugLaunchActions() async {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-demoStart") && !model.isRunning { await model.start() }
+        if args.contains("-demoWatch") { model.alertDevice = .watch }
+        if args.contains("-demoStart") && !model.isRunning { await model.start(askPermission: !args.contains("-noPrompt")) }
         if args.contains("-demoOverlay") { model.lookAwayArrived(at: Date()) }
         #endif
     }
@@ -40,6 +43,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        WatchLink.shared.activate()
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTaskID, using: nil) { task in
             Self.scheduleRefresh()
             let work = Task { @MainActor in

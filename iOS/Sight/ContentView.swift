@@ -10,6 +10,7 @@ struct ContentView: View {
                 Form {
                     statusSection
                     if model.authorization == .denied { permissionSection }
+                    if model.watchAvailable { deviceSection }
                     breaksSection
                     workHoursSection
                 }
@@ -67,6 +68,22 @@ struct ContentView: View {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
+        }
+    }
+
+    private var deviceSection: some View {
+        Section {
+            Picker("Remind me on", selection: $model.alertDevice) {
+                Text("iPhone").tag(AlertDevice.iPhone)
+                Text("Apple Watch").tag(AlertDevice.watch)
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Remind me on")
+        } footer: {
+            Text(model.alertDevice == .watch
+                 ? "Your Apple Watch taps your wrist every \(model.settings.intervalSeconds / 60) minutes, even while you're using this iPhone. This iPhone stays quiet."
+                 : "Alerts come from this iPhone. They reach your Apple Watch when the phone is locked.")
         }
     }
 

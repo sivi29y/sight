@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Sight",
-    platforms: [.macOS(.v13), .iOS(.v17)],
+    platforms: [.macOS(.v13), .iOS(.v17), .watchOS(.v10)],
     products: [
         .library(name: "SightCore", targets: ["SightCore"]),
         .executable(name: "SightMac", targets: ["SightMac"]),
