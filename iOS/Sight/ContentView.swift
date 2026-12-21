@@ -88,14 +88,18 @@ struct ContentView: View {
     }
 
     private var breaksSection: some View {
-        Section("Breaks") {
+        Section {
             Stepper(value: minutes, in: 1...120) {
                 Text("Every \(model.settings.intervalSeconds / 60) min")
             }
             Stepper(value: $model.settings.breakSeconds, in: 10...120, step: 5) {
                 Text("Break length \(model.settings.breakSeconds) s")
             }
-            Toggle("Sound when a break ends", isOn: $model.settings.soundEnabled)
+            Toggle("Sound", isOn: $model.settings.soundEnabled)
+        } header: {
+            Text("Breaks")
+        } footer: {
+            Text("Off: iPhone alerts vibrate with no sound. On Apple Watch, use the Watch's Silent Mode for a tap only.")
         }
     }
 

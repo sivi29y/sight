@@ -189,17 +189,22 @@ final class PhoneModel: ObservableObject {
         "sight.\(r.kind.rawValue).\(Int(r.cycleStart.timeIntervalSince1970))"
     }
 
+    /// Sound on: sound and vibration. Sound off: a silent sound, so it still vibrates or taps.
+    private var alertSound: UNNotificationSound {
+        settings.soundEnabled ? .default : UNNotificationSound(named: UNNotificationSoundName("silence.caf"))
+    }
+
     private func content(for r: PlannedReminder) -> UNNotificationContent {
         let c = UNMutableNotificationContent()
         switch r.kind {
         case .lookAway:
             c.title = "Look about 6 m away"
             c.body = "For \(settings.breakSeconds) seconds. Let your eyes rest on something far off."
-            c.sound = .default
+            c.sound = alertSound
         case .breakOver:
             c.title = "Break over"
             c.body = "Next one in \(settings.intervalSeconds / 60) minutes."
-            c.sound = settings.soundEnabled ? .default : nil
+            c.sound = alertSound
         }
         c.threadIdentifier = "sight.breaks"
         c.userInfo = ["kind": r.kind.rawValue, "date": r.date.timeIntervalSince1970]

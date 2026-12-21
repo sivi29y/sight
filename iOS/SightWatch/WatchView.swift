@@ -30,6 +30,10 @@ struct WatchView: View {
                         }
                         .labelsHidden()
                     }
+                    Section {
+                    } footer: {
+                        Text("For a tap with no sound, turn on Silent Mode (the bell) in Control Center.")
+                    }
                 }
                 .navigationTitle("Sight")
             }

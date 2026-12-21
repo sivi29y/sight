@@ -87,11 +87,11 @@ final class WatchModel: ObservableObject {
             case .lookAway:
                 c.title = "Look about 6 m away"
                 c.body = "For \(state.settings.breakSeconds) seconds."
-                c.sound = .default
+                c.sound = alertSound
             case .breakOver:
                 c.title = "Break over"
                 c.body = "Next one in \(state.settings.intervalSeconds / 60) minutes."
-                c.sound = state.settings.soundEnabled ? .default : nil
+                c.sound = alertSound
             }
             c.threadIdentifier = "sight.breaks"
             c.userInfo = ["kind": r.kind.rawValue]
@@ -102,6 +102,10 @@ final class WatchModel: ObservableObject {
             try? await center.add(UNNotificationRequest(identifier: id, content: c, trigger: trigger))
         }
     }
+
+    /// watchOS has no custom notification sounds, so every alert keeps the default
+    /// sound and tap; the Watch's Silent Mode turns it into a tap only.
+    private var alertSound: UNNotificationSound { .default }
 
     // MARK: Countdown on the Watch
 
