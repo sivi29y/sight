@@ -29,6 +29,13 @@ public class BreakClockTests
         Assert.Equal(0, c.ActiveSeconds);
     }
 
+    [Fact] public void VideoKeepsCountingWithoutInput()
+    {
+        var c = new BreakClock();
+        Assert.Empty(Run(c, T0, 600, new ActivitySample(400, DisplayKeptAwake: true)));
+        Assert.Equal(600, c.ActiveSeconds);
+    }
+
     [Fact] public void ReadingWithoutInputStillCounts()
     {
         var c = new BreakClock();

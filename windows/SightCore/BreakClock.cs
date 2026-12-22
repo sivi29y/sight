@@ -12,6 +12,8 @@ public sealed record SightSettings
     public List<string> PauseApps { get; init; } = DefaultPauseApps.ToList();
     /// <summary>No breaks while a browser shows YouTube.</summary>
     public bool PauseForYouTube { get; init; } = true;
+    /// <summary>No breaks while a video call is live (the camera or microphone is on in a call app or meeting).</summary>
+    public bool PauseForCalls { get; init; } = true;
 
     /// <summary>Audio and video editors on Windows.</summary>
     public static readonly string[] DefaultPauseApps =
@@ -64,7 +66,9 @@ public readonly record struct ActivitySample(
     bool MustWait = false,
     bool WithinWorkHours = true,
     bool Suppressed = false,
-    bool IsAway = false);
+    bool IsAway = false,
+    // Something (a video player) keeps the screen awake: no input doesn't mean you looked away.
+    bool DisplayKeptAwake = false);
 
 public enum Phase { Counting, Waiting, Due, OnBreak, Paused, OffHours, Suppressed }
 
@@ -121,7 +125,8 @@ public sealed class BreakClock
             Phase = Phase.Counting;
         }
 
-        if (s.RestSeconds >= (s.IsAway ? Settings.BreakSeconds : Math.Max(IdleRestSeconds, Settings.BreakSeconds)))
+        if (s.IsAway ? s.RestSeconds >= Settings.BreakSeconds
+                     : s.RestSeconds >= Math.Max(IdleRestSeconds, Settings.BreakSeconds) && !s.DisplayKeptAwake)
         {
             if (!_restCredited)
             {

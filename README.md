@@ -132,6 +132,51 @@ dotnet publish Sight -c Release -r win-x64 --self-contained \
 
 This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Windows 10 and 11. Use `-r win-arm64` for ARM PCs. It isn't code-signed, so Windows shows "Windows protected your PC" until it's signed or comes from the Microsoft Store.
 
+## Linux app
+
+A tray app with the same rules as the Mac and Windows apps. It's C# with Avalonia, built on the Windows app's `SightCore`, so the timer rules are the same code and the same tests.
+
+- Counts active screen time from keyboard and mouse input. Locking the screen or sleep for 20 seconds or more counts as a break; with the screen on, it takes 5 minutes with no input.
+- The break screen covers every display, with the countdown and Skip. Typing still reaches the app underneath.
+- **No breaks while**:
+  - an audio or video editor is open (Ardour, REAPER, Bitwig, DaVinci Resolve, Kdenlive, Shotcut, Audacity and more; you can edit the list);
+  - a video call is live: the camera or microphone is on in Zoom, Teams, Webex, Slack, Discord, Skype, Signal, Telegram or WhatsApp, or in a meeting window (Google Meet, Zoom, Teams, Jitsi, Whereby, Webex);
+  - YouTube is the window in front and video is playing.
+- A due break waits while the camera or microphone is on, or while a fullscreen video plays.
+- Tray menu: status, Take a break now, Pause for 1 hour, Pause until tomorrow, Skip next break, Settings, Quit. Starting Sight again (or `sight --settings`) opens Settings.
+- Settings live in `~/.config/sight/settings.json`. Start at login is an entry in `~/.config/autostart`, on by default.
+
+What it reads, and where each comes from:
+
+| Signal | X11 | Wayland |
+| --- | --- | --- |
+| Time since last input | X server (XScreenSaver) | GNOME (Mutter) or KDE (`org.freedesktop.ScreenSaver`). Other compositors: unknown, so only locking counts as a break |
+| Screen locked | logind, GNOME or freedesktop screensaver | same |
+| Video keeping the screen awake | GNOME session manager or freedesktop power management | same |
+| Camera in use | which programs have `/dev/video*` open | same |
+| Microphone in use, and by whom | PulseAudio or PipeWire (`pactl`); else ALSA, without knowing who | same |
+| Window titles (meetings, YouTube), fullscreen | yes | no: Wayland doesn't show them to other apps |
+
+So on Wayland a meeting in a browser counts as a call only while the browser uses the camera, and the YouTube pause doesn't apply. Call apps work everywhere.
+
+The tray icon needs a desktop that shows tray icons: KDE, Cinnamon, XFCE, MATE and Budgie do; GNOME needs the AppIndicator extension (Ubuntu has it on). Without one, Sight still runs and reminds you; open Settings with `sight --settings`.
+
+### Build and install
+
+```sh
+cd linux
+dotnet publish Sight -c Release -r linux-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:EnableCompressionInSingleFile=true -o publish/linux-x64
+./install.sh publish/linux-x64
+```
+
+Use `-r linux-arm64` for ARM computers. This gives one `sight` program with .NET included; `install.sh` puts it in `~/.local/bin`, adds a menu entry and the icon. `uninstall.sh` removes it all, settings included. Building works on Linux, Mac or Windows; running needs `busctl` (systemd) and, for microphone details, `pactl`.
+
+Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, pause reason, phase); `SIGHT_BREAK_AFTER=5 sight` shows a break after 5 seconds.
+
+**Tested so far**: the timer and parsing rules (unit tests), building for x64 and ARM, and the break screen and Settings drawn on a Mac. **Not yet run on a Linux desktop.** The X11, GNOME, KDE, PipeWire and camera parts are written to their documented interfaces but untested.
+
 ## Layout
 
 - `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
@@ -139,9 +184,10 @@ This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Window
 - `Sources/SightMac`: the menu bar app (system signals, overlay, settings).
 - `scripts/build-app.sh`: bundles and ad-hoc signs the Mac `Sight.app`.
 - `iOS/`: the Xcode project for the iPhone app (`Sight/`) and the Watch app (`SightWatch/`). Both use SightCore from this package.
-- `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules, which run and are tested on any OS.
+- `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules shared with Linux, which run and are tested on any OS (`dotnet test windows/SightCore.Tests`).
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 - `android/wear/`: the Wear OS watch app.
+- `linux/`: the Linux tray app (C#, Avalonia). It uses `windows/SightCore` for the timer rules.
 
 ## Not done yet
 
