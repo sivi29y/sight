@@ -72,35 +72,91 @@ final class WatchModel: ObservableObject {
     // MARK: Scheduling
 
     func reschedule() async {
-        center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
         let now = Date()
         let plan = state.running
             ? ReminderPlanner.plan(settings: state.settings, anchor: state.anchor, now: now, quietUntil: state.quietUntil) : []
         nextBreak = plan.first(where: { $0.kind == .lookAway })?.date
         WatchSide.scheduleRefresh()
-        guard alertsHere else { return }
+        guard alertsHere, state.running else {
+            center.removeAllPendingNotificationRequests()
+            scheduleKey = nil
+            return
+        }
+        if !state.settings.workHours.enabled {
+            await scheduleRepeatingAlert(now: now)
+            return
+        }
 
+        // With work hours, alerts must skip the evenings, so each is booked on its own
+        // (and, unlike the repeating alert, they can pile up).
+        center.removeAllPendingNotificationRequests()
+        scheduleKey = nil
         for r in plan {
-            let c = UNMutableNotificationContent()
-            switch r.kind {
-            case .lookAway:
-                c.title = "Look about 6 m away"
-                c.body = "For \(state.settings.breakSeconds) seconds."
-                c.sound = alertSound
-            case .breakOver:
-                c.title = "Break over"
-                c.body = "Next one in \(state.settings.intervalSeconds / 60) minutes."
-                c.sound = alertSound
-            }
-            c.threadIdentifier = "sight.breaks"
-            c.userInfo = ["kind": r.kind.rawValue]
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: r.date),
                 repeats: false)
             let id = "sight.\(r.kind.rawValue).\(Int(r.cycleStart.timeIntervalSince1970))"
-            try? await center.add(UNNotificationRequest(identifier: id, content: c, trigger: trigger))
+            try? await center.add(UNNotificationRequest(identifier: id, content: content(for: r.kind), trigger: trigger))
         }
+    }
+
+    /// The one alert that repeats every cycle; each time it fires it replaces the
+    /// last one, so only the latest is ever showing.
+    static let repeatingID = "sight.alert"
+
+    /// What the repeating alert was set up for; re-added only when this changes.
+    private var scheduleKey: String? {
+        get { UserDefaults.standard.string(forKey: "scheduleKey") }
+        set { UserDefaults.standard.set(newValue, forKey: "scheduleKey") }
+    }
+    private var repeatStart: Date? {
+        get { UserDefaults.standard.object(forKey: "repeatStart") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "repeatStart") }
+    }
+
+    /// One "Look away" alert every interval + break, starting one cycle from now
+    /// (the same as on the iPhone).
+    private func scheduleRepeatingAlert(now: Date) async {
+        let s = state.settings
+        let cycle = TimeInterval(s.intervalSeconds + s.breakSeconds)
+        let key = "\(s.intervalSeconds)|\(s.breakSeconds)|\(Int(state.anchor.timeIntervalSince1970))"
+        let requests = await center.pendingNotificationRequests()
+        let others = requests.map(\.identifier).filter { $0 != Self.repeatingID }
+        if !others.isEmpty { center.removePendingNotificationRequests(withIdentifiers: others) }
+        let have = requests.contains { $0.identifier == Self.repeatingID }
+        // While you're at the Mac, restart the cycle on every check, so the first
+        // alert stays a full cycle after you were last seen there.
+        let quiet = state.quietUntil.map { $0 > now } ?? false
+        if !have || key != scheduleKey || quiet || repeatStart == nil {
+            let request = UNNotificationRequest(
+                identifier: Self.repeatingID, content: content(for: .lookAway),
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: cycle, repeats: true))
+            do {
+                try await center.add(request)
+                scheduleKey = key
+                repeatStart = now
+            } catch { NSLog("Sight: scheduling failed: \(error)") }
+        }
+        let start = repeatStart ?? now
+        nextBreak = ReminderPlanner.plan(settings: s, anchor: start.addingTimeInterval(TimeInterval(s.breakSeconds)), now: now)
+            .first(where: { $0.kind == .lookAway })?.date
+    }
+
+    private func content(for kind: PlannedReminder.Kind) -> UNNotificationContent {
+        let c = UNMutableNotificationContent()
+        switch kind {
+        case .lookAway:
+            c.title = "Look about 6 m away"
+            c.body = "For \(state.settings.breakSeconds) seconds."
+        case .breakOver:
+            c.title = "Break over"
+            c.body = "Next one in \(state.settings.intervalSeconds / 60) minutes."
+        }
+        c.sound = alertSound
+        c.threadIdentifier = "sight.breaks"
+        c.userInfo = ["kind": kind.rawValue]
+        return c
     }
 
     /// watchOS has no custom notification sounds, so every alert keeps the default

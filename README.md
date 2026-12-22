@@ -38,7 +38,7 @@ log stream --predicate 'process == "Sight"' | grep "Sight tick"
 ## iPhone app
 
 - A Start and Stop button. Work hours and break settings are the same as on the Mac.
-- One alert per cycle: "Look about 6 m away" every 20 minutes 20 seconds, as a single repeating local notification, so it fires with Sight closed. Each one replaces the one before, so only the latest is ever showing. When your phone is locked, it reaches your Apple Watch.
+- One alert per cycle: "Look about 6 m away" every 20 minutes 20 seconds, as a single repeating local notification, so it fires with Sight closed. Each one replaces the one before, so only the latest is ever showing. When your phone is locked, it reaches your Apple Watch. With "Apple Watch" chosen, the Watch app books its own alert the same way.
 - The cycle starts again whenever the schedule changes: Start, "I just took a break", a settings change, or a break or activity reported by the Mac. With work hours on, the alerts have to skip the evenings, so Sight books them one by one about 10 hours ahead (iOS keeps at most 64), with a "Break over" alert after each. Those can pile up until you open Sight.
 - While Sight is open, a break shows the same soft overlay as on the Mac, with a countdown and Skip.
 - "I just took a break" restarts the 20 minutes from now.
