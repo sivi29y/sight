@@ -196,7 +196,7 @@ Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, p
 
 Each run tests the timer rules, starts the x64 AppImage on a virtual display to check that a break shows, and installs the `.deb`.
 
-The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac app isn't in releases yet: it needs a Developer ID certificate and notarization.
+The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac DMG and the Android APKs are built on this Mac, not by the workflow, and attached to the draft by hand: the Mac app is archived and notarized with Xcode (Developer ID), and the APKs are signed with a key kept outside the repo.
 
 ### Homebrew (Mac)
 
