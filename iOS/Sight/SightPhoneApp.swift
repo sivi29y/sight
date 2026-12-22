@@ -45,6 +45,30 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-countDelivered") {
+            let done = DispatchSemaphore(value: 0)
+            UNUserNotificationCenter.current().getDeliveredNotifications { list in
+                print("Sight delivered: \(list.count) \(list.map(\.request.identifier))")
+                UNUserNotificationCenter.current().getPendingNotificationRequests { p in
+                    print("Sight pending: \(p.map { "\($0.identifier) repeats=\($0.trigger?.repeats ?? false) next=\(String(describing: ($0.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()))" })")
+                    done.signal()
+                }
+            }
+            done.wait()
+        }
+        if ProcessInfo.processInfo.arguments.contains("-testRepeat") {
+            Task {
+                let c = UNUserNotificationCenter.current()
+                _ = try? await c.requestAuthorization(options: [.provisional, .alert, .sound])
+                let content = UNMutableNotificationContent()
+                content.title = "Repeat test"
+                try? await c.add(UNNotificationRequest(identifier: "sight.repeatTest", content: content,
+                    trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: true)))
+                print("Sight repeat test added")
+            }
+        }
+        #endif
         WatchLink.shared.activate()
         MainActor.assumeIsolated { PhoneModel.shared.watchCloud() }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTaskID, using: nil) { task in

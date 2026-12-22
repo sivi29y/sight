@@ -123,6 +123,7 @@ final class PhoneModel: ObservableObject {
         overlayEndsAt = nil
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
+        scheduleKey = nil
         pending = []
     }
 
@@ -148,16 +149,21 @@ final class PhoneModel: ObservableObject {
     /// Replan the next ~10 hours. Called on start, on settings changes, when the
     /// app opens and when iOS gives it background time.
     func reschedule() async {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-testRepeat") || args.contains("-countDelivered") { return }
+        #endif
         await refreshAuthorization()
-        center.removeAllPendingNotificationRequests()
         // Old alerts are no use once they're past: clear them so they don't pile up.
         // (iOS gives a closed app no chance to do this when a new one arrives, so it
         // happens whenever Sight opens or gets background time.)
         center.removeAllDeliveredNotifications()
-        #if DEBUG
-        await addTestAlert()
-        #endif
-        guard isRunning else { pending = []; return }
+        guard isRunning else {
+            center.removeAllPendingNotificationRequests()
+            scheduleKey = nil
+            pending = []
+            return
+        }
 
         let now = Date()
         if let cloud = CloudBreakState.read() {
@@ -173,8 +179,24 @@ final class PhoneModel: ObservableObject {
         let plan = ReminderPlanner.plan(settings: settings, anchor: effectiveAnchor, now: now, quietUntil: quiet)
         pending = plan
         // With "Apple Watch" chosen, the Watch alerts and this iPhone stays quiet.
-        guard state.alertsHere(on: .iPhone, watchAvailable: watchAvailable) else { return }
+        guard state.alertsHere(on: .iPhone, watchAvailable: watchAvailable) else {
+            center.removeAllPendingNotificationRequests()
+            scheduleKey = nil
+            return
+        }
+        if !settings.workHours.enabled {
+            await scheduleRepeatingAlert(anchor: effectiveAnchor, quiet: quiet, now: now)
+            showOverlayIfMidBreak(now: now)
+            return
+        }
 
+        // With work hours, alerts must skip the evenings, so each is booked on its own
+        // (and, unlike the repeating alert, they can pile up while the phone isn't opened).
+        center.removeAllPendingNotificationRequests()
+        scheduleKey = nil
+        #if DEBUG
+        await addTestAlert()
+        #endif
         for reminder in plan {
             let request = UNNotificationRequest(
                 identifier: Self.identifier(for: reminder),
@@ -186,6 +208,53 @@ final class PhoneModel: ObservableObject {
             do { try await center.add(request) } catch { NSLog("Sight: scheduling failed: \(error)") }
         }
         showOverlayIfMidBreak(now: now)
+    }
+
+    /// The one alert that repeats every cycle. Each time it fires it replaces the
+    /// last one in Notification Center, so only the latest is ever showing.
+    static let repeatingID = "sight.alert"
+
+    /// What the repeating alert was set up for; it's re-added only when this changes,
+    /// so background refreshes don't keep pushing it later.
+    private var scheduleKey: String? {
+        get { defaults.string(forKey: "scheduleKey") }
+        set { defaults.set(newValue, forKey: "scheduleKey") }
+    }
+    private var repeatStart: Date? {
+        get { defaults.object(forKey: "repeatStart") as? Date }
+        set { defaults.set(newValue, forKey: "repeatStart") }
+    }
+
+    /// One "Look away" alert every interval + break, starting one cycle from now.
+    /// iOS can't start a repeating alert later than one cycle, so the cycle restarts
+    /// whenever the schedule changes (Start, a break, settings, the Mac in use).
+    private func scheduleRepeatingAlert(anchor: Date, quiet: Date?, now: Date) async {
+        let cycle = TimeInterval(settings.intervalSeconds + settings.breakSeconds)
+        let key = "\(settings.intervalSeconds)|\(settings.breakSeconds)|\(settings.soundEnabled)|\(Int(anchor.timeIntervalSince1970))"
+        let requests = await center.pendingNotificationRequests()
+        let others = requests.map(\.identifier).filter { $0 != Self.repeatingID && $0 != "sight.test" }
+        if !others.isEmpty { center.removePendingNotificationRequests(withIdentifiers: others) }   // from older versions
+        let have = requests.contains { $0.identifier == Self.repeatingID }
+
+        // While you're at the Mac (quiet), restart the cycle on every check, so the
+        // first iPhone alert stays a full cycle after you were last seen there.
+        if !have || key != scheduleKey || quiet != nil || repeatStart == nil {
+            let request = UNNotificationRequest(
+                identifier: Self.repeatingID,
+                content: content(for: PlannedReminder(kind: .lookAway, date: now, cycleStart: now)),
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: cycle, repeats: true))
+            do {
+                try await center.add(request)
+                scheduleKey = key
+                repeatStart = now
+            } catch { NSLog("Sight: scheduling failed: \(error)") }
+        }
+        #if DEBUG
+        await addTestAlert()
+        #endif
+        // What the app shows: the same times the alert fires at.
+        let start = repeatStart ?? now
+        pending = ReminderPlanner.plan(settings: settings, anchor: start.addingTimeInterval(TimeInterval(settings.breakSeconds)), now: now)
     }
 
     static func identifier(for r: PlannedReminder) -> String {
