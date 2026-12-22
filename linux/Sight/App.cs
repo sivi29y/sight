@@ -86,7 +86,9 @@ sealed class App : Application
     {
         using var bmp = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(width, height));
         bmp.Render(c);
+#pragma warning disable CS0618   // debug only; PNG with default options
         bmp.Save(path);
+#pragma warning restore CS0618
     }
 }
 
