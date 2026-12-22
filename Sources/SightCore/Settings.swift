@@ -18,6 +18,8 @@ public struct SightSettings: Codable, Equatable, Sendable {
     public var pauseApps: [String]
     /// Mac: no breaks while a YouTube video is playing.
     public var pauseForYouTube: Bool
+    /// Mac: no breaks while a video call is live (Zoom, Google Meet, Teams, FaceTime…).
+    public var pauseForCalls: Bool
 
     public init(
         intervalSeconds: Int = 20 * 60,
@@ -26,7 +28,8 @@ public struct SightSettings: Codable, Equatable, Sendable {
         soundEnabled: Bool = true,
         workHours: WorkHours = .defaultOff,
         pauseApps: [String] = SightSettings.defaultPauseApps,
-        pauseForYouTube: Bool = true
+        pauseForYouTube: Bool = true,
+        pauseForCalls: Bool = true
     ) {
         self.intervalSeconds = intervalSeconds
         self.breakSeconds = breakSeconds
@@ -35,6 +38,7 @@ public struct SightSettings: Codable, Equatable, Sendable {
         self.workHours = workHours
         self.pauseApps = pauseApps
         self.pauseForYouTube = pauseForYouTube
+        self.pauseForCalls = pauseForCalls
     }
 
     public static let `default` = SightSettings()
@@ -65,7 +69,7 @@ public struct SightSettings: Codable, Equatable, Sendable {
 
     // Settings saved by older versions lack newer keys: fill in defaults.
     private enum CodingKeys: String, CodingKey {
-        case intervalSeconds, breakSeconds, snoozeSeconds, soundEnabled, workHours, pauseApps, pauseForYouTube
+        case intervalSeconds, breakSeconds, snoozeSeconds, soundEnabled, workHours, pauseApps, pauseForYouTube, pauseForCalls
     }
 
     public init(from decoder: Decoder) throws {
@@ -78,5 +82,6 @@ public struct SightSettings: Codable, Equatable, Sendable {
         workHours = try c.decodeIfPresent(WorkHours.self, forKey: .workHours) ?? d.workHours
         pauseApps = try c.decodeIfPresent([String].self, forKey: .pauseApps) ?? d.pauseApps
         pauseForYouTube = try c.decodeIfPresent(Bool.self, forKey: .pauseForYouTube) ?? d.pauseForYouTube
+        pauseForCalls = try c.decodeIfPresent(Bool.self, forKey: .pauseForCalls) ?? d.pauseForCalls
     }
 }

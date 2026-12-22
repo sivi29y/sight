@@ -103,6 +103,37 @@ enum SystemSignals {
         return false
     }
 
+    /// The processes recording from a microphone right now (macOS 14 and later;
+    /// nil on older systems, which can't say). No permission is needed.
+    static func processesUsingMicrophone() -> [pid_t]? {
+        guard #available(macOS 14.0, *) else { return nil }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return nil }
+
+        return processes.compactMap { process in
+            var running: UInt32 = 0
+            var valueSize = UInt32(MemoryLayout<UInt32>.size)
+            var property = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyIsRunningInput,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain)
+            guard AudioObjectGetPropertyData(process, &property, 0, nil, &valueSize, &running) == noErr,
+                  running != 0 else { return nil }
+            var pid: pid_t = 0
+            valueSize = UInt32(MemoryLayout<pid_t>.size)
+            property.mSelector = kAudioProcessPropertyPID
+            guard AudioObjectGetPropertyData(process, &property, 0, nil, &valueSize, &pid) == noErr else { return nil }
+            return pid
+        }
+    }
+
     private static func hasInputStreams(_ device: AudioObjectID) -> Bool {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyStreams,

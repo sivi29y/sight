@@ -56,14 +56,20 @@ final class AppModel: ObservableObject {
         if let awaySince { rest = max(rest, now.timeIntervalSince(awaySince)) }
 
         let keptAwake = SystemSignals.displayKeptAwake()
-        let call = SystemSignals.cameraInUse() || SystemSignals.microphoneInUse()
+        let cameraOn = SystemSignals.cameraInUse()
+        let micOn = SystemSignals.microphoneInUse()
+        let call = cameraOn || micOn
         let fullscreenVideo = keptAwake && SystemSignals.frontmostAppIsFullscreen()
         inCall = call
 
         var reason: String?
         if let app = PauseDetectors.openPauseApp(settings: settings) {
             reason = "\(app) is open"
-        } else if settings.pauseForYouTube && keptAwake && PauseDetectors.youTubePlaying() {
+        } else if settings.pauseForCalls, let service = PauseDetectors.liveCall(cameraOn: cameraOn, micOn: micOn) {
+            reason = "you're in a \(service) call"
+        } else if settings.pauseForYouTube && keptAwake && !call && PauseDetectors.youTubePlaying() {
+            // Not during a call: a call keeps the screen awake too, and an open
+            // YouTube tab in the same browser mustn't be taken for playback.
             reason = "YouTube is playing"
         }
         if reason != pauseReason { pauseReason = reason }

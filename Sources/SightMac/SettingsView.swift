@@ -24,6 +24,7 @@ struct SettingsView: View {
                 Toggle("Gentle sound when a break ends", isOn: $model.settings.soundEnabled)
             }
             Section {
+                Toggle("A video call is live (Zoom, Meet, Teams, FaceTime…)", isOn: $model.settings.pauseForCalls)
                 Toggle("YouTube is playing", isOn: $model.settings.pauseForYouTube)
                 ForEach(model.settings.pauseApps, id: \.self) { app in
                     HStack {
@@ -50,7 +51,7 @@ struct SettingsView: View {
             } header: {
                 Text("No breaks while")
             } footer: {
-                Text("For YouTube in a browser, macOS asks once whether Sight may read the browser's tab addresses. Without that, any video playing in the browser counts.")
+                Text("A call counts while the camera or microphone is on in a call app or a meeting tab. YouTube counts only when it's the tab showing and video is playing. For browser tabs, macOS asks once whether Sight may read them; in Firefox, any video playing counts.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Work hours") {

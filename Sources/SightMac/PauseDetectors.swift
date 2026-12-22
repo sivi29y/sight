@@ -2,7 +2,7 @@ import AppKit
 import IOKit.pwr_mgt
 import SightCore
 
-/// Finds things that turn breaks off: an editor app that's open, or YouTube playing.
+/// Finds things that turn breaks off: an editor app that's open, a video call, or YouTube playing.
 @MainActor
 enum PauseDetectors {
 
@@ -16,6 +16,43 @@ enum PauseDetectors {
         return nil
     }
 
+    // MARK: Video calls
+
+    /// The call app or meeting site in use, if a call is live: the camera or microphone
+    /// is on and it's a known call app (Zoom, Teams, FaceTime…) or a browser with a
+    /// meeting open (Google Meet, Zoom or Teams on the web…). Nil for other uses of the
+    /// microphone, such as dictation; then a due break only waits.
+    static func liveCall(cameraOn: Bool, micOn: Bool) -> String? {
+        guard cameraOn || micOn else { return nil }
+        var candidates: [NSRunningApplication] = []
+        var webKitRecording = false
+        if micOn, let pids = SystemSignals.processesUsingMicrophone() {
+            // macOS 14+: exactly which apps are recording.
+            for pid in pids {
+                if let app = owningApp(pid: pid) { candidates.append(app) }
+                else if processPath(pid: pid)?.contains("WebKit") == true { webKitRecording = true }
+            }
+        }
+        if candidates.isEmpty && !webKitRecording {
+            // Camera only, or an older macOS: any open call app or browser.
+            candidates = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        }
+        if webKitRecording, let safari = NSRunningApplication.runningApplications(withBundleIdentifier: Browser.safari.rawValue).first {
+            candidates.append(safari)
+        }
+
+        for app in candidates {
+            if let name = VideoCalls.appName(bundleID: app.bundleIdentifier, name: app.localizedName) { return name }
+        }
+        for app in candidates {
+            guard let id = app.bundleIdentifier, let browser = Browser(bundleID: id),
+                  let tabs = tabs(browser) else { continue }
+            // Any tab: you can switch tabs during a Meet call and it goes on.
+            if let name = tabs.lazy.compactMap({ VideoCalls.meetingName(forURL: $0.url) }).first { return name }
+        }
+        return nil
+    }
+
     // MARK: YouTube
 
     /// How YouTube playback is detected:
@@ -24,30 +61,36 @@ enum PauseDetectors {
     ///    that "display sleep" assertion and, for helper processes, which app it
     ///    acts for. No permission is needed for this.
     /// 2. If that app is a YouTube app (a web app saved from Safari or Chrome), it's YouTube.
-    /// 3. If it's a browser, Sight asks the browser for its tabs' addresses (Apple Events),
-    ///    and it's YouTube if a tab is on youtube.com. macOS asks once per browser for
-    ///    permission ("Sight wants to control Safari").
-    /// 4. If the browser can't be asked (permission refused, or Firefox, which has no
-    ///    tab scripting), any video playing in that browser counts as YouTube.
+    /// 3. If it's a browser, Sight asks the browser for its tabs (Apple Events), and it's
+    ///    YouTube only if a YouTube tab is the one showing in a window that isn't
+    ///    minimized. A paused or background YouTube tab doesn't count. macOS asks once
+    ///    per browser for permission ("Sight wants to control Safari").
+    /// 4. Firefox and Zen can't be asked: any video playing in them counts as YouTube.
+    ///    A browser that refused permission isn't counted at all.
     ///
     /// Not covered: YouTube audio with no video showing (no display assertion is held).
     static func youTubePlaying() -> Bool {
         let holders = displaySleepHolders()
-        guard !holders.isEmpty else { lastTabCheck = nil; return false }
+        guard !holders.isEmpty || holdersIncludeWebKitMediaProcess else { return false }
 
         for app in holders {
             let name = app.localizedName ?? ""
             if name.localizedCaseInsensitiveContains("YouTube") { return true }
-            if let id = app.bundleIdentifier, let browser = Browser(bundleID: id) {
-                return browserHasYouTubeTab(browser)
+            if let id = app.bundleIdentifier, let browser = Browser(bundleID: id), showingYouTube(browser) {
+                return true
             }
         }
         // WebKit's media process doesn't say which app it plays for: check Safari if it's open.
         if holdersIncludeWebKitMediaProcess,
            NSRunningApplication.runningApplications(withBundleIdentifier: Browser.safari.rawValue).first != nil {
-            return browserHasYouTubeTab(.safari)
+            return showingYouTube(.safari)
         }
         return false
+    }
+
+    private static func showingYouTube(_ browser: Browser) -> Bool {
+        guard browser.scriptable else { return true }   // can't ask: any video counts
+        return tabs(browser)?.contains { $0.showing && VideoCalls.isYouTube($0.url) } ?? false
     }
 
     enum Browser: String, CaseIterable {
@@ -97,14 +140,14 @@ enum PauseDetectors {
     }
 
     /// The app a process belongs to, including helper processes inside an app bundle.
-    private static func owningApp(pid: pid_t) -> NSRunningApplication? {
+    static func owningApp(pid: pid_t) -> NSRunningApplication? {
         if let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular { return app }
         guard let path = processPath(pid: pid), let range = path.range(of: ".app/") else { return nil }
         let bundlePath = String(path[..<range.lowerBound]) + ".app"
         return NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == bundlePath }
     }
 
-    private static func processPath(pid: pid_t) -> String? {
+    static func processPath(pid: pid_t) -> String? {
         var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
         return String(cString: buffer)
@@ -112,35 +155,48 @@ enum PauseDetectors {
 
     // MARK: Browser tabs
 
-    private static var lastTabCheck: (browser: Browser, at: Date, result: Bool)?
+    private static var tabCache: [Browser: (at: Date, tabs: [BrowserTab]?)] = [:]
 
-    /// Asks the browser whether any tab is on YouTube. Cached for 15 seconds.
-    private static func browserHasYouTubeTab(_ browser: Browser) -> Bool {
-        if let last = lastTabCheck, last.browser == browser, Date().timeIntervalSince(last.at) < 15 {
-            return last.result
-        }
-        let result: Bool
-        if let urls = tabURLs(browser) {
-            result = urls.contains { $0.contains("youtube.com/") || $0.contains("youtu.be/") }
-        } else {
-            result = true   // can't ask this browser: any video in it counts
-        }
-        lastTabCheck = (browser, Date(), result)
+    /// The browser's tabs, marking the one showing in each window. Nil if the browser
+    /// can't be asked. Cached for 15 seconds, so a browser is asked at most that often.
+    static func tabs(_ browser: Browser) -> [BrowserTab]? {
+        guard browser.scriptable else { return nil }
+        if let cached = tabCache[browser], Date().timeIntervalSince(cached.at) < 15 { return cached.tabs }
+        let result = readTabs(browser)
+        tabCache[browser] = (Date(), result)
         return result
     }
 
-    /// Every tab's address, or nil if the browser can't be asked.
-    private static func tabURLs(_ browser: Browser) -> [String]? {
-        guard browser.scriptable else { return nil }
+    private static func readTabs(_ browser: Browser) -> [BrowserTab]? {
+        let safariLike = browser == .safari || browser == .safariTechPreview
+        let front = safariLike ? "index of current tab of w" : "active tab index of w"
+        let hidden = safariLike ? "miniaturized of w" : "minimized of w"
         let source = """
         tell application id "\(browser.rawValue)"
             set out to ""
             repeat with w in windows
-                repeat with t in tabs of w
+                try
+                    set fi to \(front)
+                    set hid to \(hidden)
+                    set i to 0
+                    repeat with t in tabs of w
+                        set i to i + 1
+                        try
+                            if i = fi and not hid then
+                                set out to out & "A " & (URL of t) & linefeed
+                            else
+                                set out to out & "- " & (URL of t) & linefeed
+                            end if
+                        end try
+                    end repeat
+                on error
+                    -- This browser can't say which tab is in front: list them as unknown.
                     try
-                        set out to out & (URL of t) & linefeed
+                        repeat with t in tabs of w
+                            set out to out & "? " & (URL of t) & linefeed
+                        end repeat
                     end try
-                end repeat
+                end try
             end repeat
             return out
         end tell
@@ -152,6 +208,6 @@ enum PauseDetectors {
             NSLog("Sight: couldn't read %@ tabs: %@", browser.rawValue, error)
             return nil
         }
-        return (output.stringValue ?? "").split(separator: "\n").map(String.init)
+        return BrowserTab.parse(output.stringValue ?? "")
     }
 }
