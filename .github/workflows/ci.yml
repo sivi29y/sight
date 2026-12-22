@@ -1,0 +1,65 @@
+# Builds the Windows and Linux apps and runs the shared C# tests on every push.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Test the timer rules
+        run: dotnet test windows/SightCore.Tests
+      - name: Build Sight.exe (x64)
+        run: >
+          dotnet publish windows/Sight -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o publish/win-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sight-windows-x64
+          path: publish/win-x64/Sight.exe
+          retention-days: 14
+
+  linux:
+    name: Linux app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Test the timer rules
+        run: dotnet test windows/SightCore.Tests
+      - name: Build sight (x64)
+        run: >
+          dotnet publish linux/Sight -c Release -r linux-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o linux/publish/linux-x64
+      - name: Start it and show a break on a virtual display
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb openbox x11-utils
+          Xvfb :99 -screen 0 1280x800x24 & sleep 1
+          export DISPLAY=:99 HOME=$RUNNER_TEMP/home && mkdir -p $HOME
+          openbox & sleep 1
+          SIGHT_DEBUG=1 SIGHT_BREAK_AFTER=5 linux/publish/linux-x64/sight > sight.log 2>&1 &
+          for i in $(seq 1 40); do grep -q OnBreak sight.log && break; sleep 1; done
+          sleep 1
+          xwininfo -root -tree | grep '"Sight break"'
+          cat sight.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sight-linux-x64
+          path: linux/publish/linux-x64/sight
+          retention-days: 14
