@@ -198,6 +198,10 @@ Each run tests the timer rules, starts the x64 AppImage on a virtual display to 
 
 The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac app isn't in releases yet: it needs a Developer ID certificate and notarization.
 
+### Homebrew (Mac)
+
+`packaging/homebrew/sight.rb` is the cask, published in the private tap repo `sivi29y/homebrew-sight`. After a release's Mac DMG is attached, run `scripts/update-cask.sh <version>` to point the cask at it and push it to the tap. Once both repos are public, people install with `brew install sivi29y/sight/sight`.
+
 ## Layout
 
 - `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
