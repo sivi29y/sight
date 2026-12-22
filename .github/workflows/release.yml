@@ -1,0 +1,142 @@
+# Builds ready-to-install downloads for Windows and Linux.
+# Push a tag such as v0.1.0 to get a DRAFT release with every file attached;
+# nothing is published until someone presses Publish on the release page.
+# Run it by hand (Actions → Release → Run workflow) to get the files as artifacts only.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    name: Pick the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"
+          else v="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' linux/Sight/Sight.csproj)-dev.$GITHUB_RUN_NUMBER"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"; echo "Version $v"
+
+  windows:
+    name: Windows installer
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Test the timer rules
+        run: dotnet test windows/SightCore.Tests
+      - name: Build Sight.exe (x64)
+        run: >
+          dotnet publish windows/Sight -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:Version=${{ env.VERSION }} -o publish/win-x64
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DSourceExe=$PWD\publish\win-x64\Sight.exe" "/DOutputDir=$PWD\dist" windows\installer\Sight.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive publish\win-x64\Sight.exe "dist\Sight-$env:VERSION-windows-x64-portable.zip"
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*
+          retention-days: 14
+
+  linux:
+    name: Linux packages
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Test the timer rules
+        run: dotnet test windows/SightCore.Tests
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -yq file xvfb openbox x11-utils
+      - name: Build and pack (x64 and arm64)
+        run: |
+          for arch in x64 arm64; do
+            dotnet publish linux/Sight -c Release -r linux-$arch --self-contained \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+              -p:EnableCompressionInSingleFile=true -p:Version=$VERSION -o linux/publish/linux-$arch
+            linux/packaging/package.sh "$VERSION" linux/publish/linux-$arch dist $arch
+          done
+      - name: Start the AppImage and show a break on a virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 & sleep 1
+          export DISPLAY=:99 HOME=$RUNNER_TEMP/home && mkdir -p $HOME
+          openbox & sleep 1
+          SIGHT_DEBUG=1 SIGHT_BREAK_AFTER=5 dist/Sight-$VERSION-linux-x64.AppImage > sight.log 2>&1 &
+          for i in $(seq 1 40); do grep -q OnBreak sight.log && break; sleep 1; done
+          sleep 1
+          xwininfo -root -tree | grep '"Sight break"'
+      - name: Install the .deb
+        run: sudo apt-get install -yq ./dist/sight_${VERSION}_amd64.deb && test -x /usr/bin/sight
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+          retention-days: 14
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [version, windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create or update the draft
+        run: |
+          cat > notes.md <<NOTES
+          ## Downloads
+
+          | | File |
+          |---|---|
+          | Windows 10/11 | \`Sight-$VERSION-windows-x64-setup.exe\` (installs for you only, no admin needed) |
+          | Windows, no install | \`Sight-$VERSION-windows-x64-portable.zip\` |
+          | Ubuntu, Debian, Mint | \`sight_${VERSION}_amd64.deb\` (\`arm64\` for ARM) |
+          | Any Linux | \`Sight-$VERSION-linux-x64.AppImage\`: make it executable, then run it |
+          | Linux, by hand | \`sight-$VERSION-linux-x64.tar.gz\`, then \`./install.sh\` |
+
+          The Windows files aren't code-signed yet, so Windows SmartScreen will warn: choose **More info → Run anyway**.
+          NOTES
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --draft --title "Sight $VERSION" \
+              --notes-file notes.md -R "$GITHUB_REPOSITORY"
+          fi

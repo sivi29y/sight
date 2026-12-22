@@ -184,6 +184,20 @@ Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, p
 
 **Not yet tested**: a real GNOME or KDE desktop, KDE's interfaces, the tray icon, logind's lock flag, a real camera and microphone, multiple displays, x64 machines, and sound.
 
+## Releases
+
+`.github/workflows/release.yml` builds the downloads. Push a version tag (`git tag v0.2.0 && git push origin v0.2.0`) and it makes a **draft** release with all the files attached. Nothing is public until someone presses Publish on the release page. Running it by hand from the Actions tab builds the same files as artifacts only.
+
+| Platform | Files |
+|---|---|
+| Windows | `Sight-<v>-windows-x64-setup.exe`: an Inno Setup installer (`windows/installer/Sight.iss`), for the current user only, no admin needed. Plus a portable `.zip` |
+| Linux | `.deb` and `.AppImage` for x64 and arm64, plus a `.tar.gz` for `install.sh` (`linux/packaging/package.sh`) |
+| All | `SHA256SUMS.txt` |
+
+Each run tests the timer rules, starts the x64 AppImage on a virtual display to check that a break shows, and installs the `.deb`.
+
+The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac app isn't in releases yet: it needs a Developer ID certificate and notarization.
+
 ## Layout
 
 - `Sources/SightCore`: the shared rules. `BreakClock` is the Mac's active-time clock. `ReminderPlanner` makes the iPhone's schedule. `WorkHours` and `SightSettings` are shared by both. Each device keeps its own clock.
@@ -194,7 +208,8 @@ Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, p
 - `windows/`: the Windows tray app (C#, WinForms). `SightCore/` holds the timer rules shared with Linux, which run and are tested on any OS (`dotnet test windows/SightCore.Tests`).
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 - `android/wear/`: the Wear OS watch app.
-- `linux/`: the Linux tray app (C#, Avalonia). It uses `windows/SightCore` for the timer rules.
+- `linux/`: the Linux tray app (C#, Avalonia). It uses `windows/SightCore` for the timer rules. `packaging/package.sh` makes the `.deb`, AppImage and archive.
+- `.github/workflows/`: `ci.yml` tests and builds Windows and Linux on every push; `release.yml` makes the release downloads.
 
 ## Not done yet
 

@@ -37,6 +37,10 @@ static class Store
         File.WriteAllText(FilePath, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// <summary>Where to start Sight from. Inside an AppImage the running file sits in a temporary
+    /// mount that is gone after logout, so use the AppImage itself.</summary>
+    static string? ProgramPath => Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } image ? image : Environment.ProcessPath;
+
     public static bool StartsAtLogin
     {
         get => File.Exists(AutostartPath);
@@ -51,7 +55,7 @@ static class Store
                     Type=Application
                     Name=Sight
                     Comment=20-20-20 eye break reminder
-                    Exec="{Environment.ProcessPath}"
+                    Exec="{ProgramPath}"
                     Icon=sight
                     Terminal=false
                     X-GNOME-Autostart-enabled=true
