@@ -14,7 +14,8 @@ sealed class SettingsWindow : Window
     {
         Title = "Sight Settings";
         Width = 480;
-        SizeToContent = SizeToContent.Height;
+        Height = 760;
+        MinHeight = 360;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
@@ -80,7 +81,10 @@ sealed class SettingsWindow : Window
         var dayRow = new WrapPanel();
         foreach (var d in days) { d.Margin = new Thickness(0, 0, 8, 0); dayRow.Children.Add(d); }
 
-        Content = new ScrollViewer
+        var buttons = Row(saveButton, cancel);
+        buttons.Margin = new Thickness(20, 10, 20, 16);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        var scroll = new ScrollViewer
         {
             Content = new StackPanel
             {
@@ -107,9 +111,15 @@ sealed class SettingsWindow : Window
                     Row(new TextBlock { Text = "To", Width = 40 }, to),
                     Heading(""),
                     atLogin,
-                    Row(saveButton, cancel),
                 },
             },
+        };
+        // Save and Cancel stay in view on short screens; the rest scrolls.
+        Content = new DockPanel { Children = { buttons, scroll } };
+        Opened += (_, _) =>
+        {
+            if (Screens.ScreenFromWindow(this) is { } screen)
+                Height = Math.Min(Height, screen.WorkingArea.Height / screen.Scaling - 60);
         };
     }
 }

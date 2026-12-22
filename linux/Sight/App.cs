@@ -227,7 +227,9 @@ sealed class Controller
         if (_debug)
             Console.Error.WriteLine($"Sight tick away={_awaySince != null} rest={rest:0} keptAwake={keptAwake} camera={cameraOn} mic={micOn} "
                                     + $"fsVideo={fullscreenVideo} paused={reason ?? "-"} active={_clock.ActiveSeconds:0}/{_clock.TargetSeconds:0} "
-                                    + $"phase={_clock.Phase} events={string.Join(",", events)}");
+                                    + $"phase={_clock.Phase} events={string.Join(",", events)} "
+                                    + $"front=\"{Signals.ActiveWindowTitle()}\" meeting={Signals.WindowTitles().Select(VideoCalls.MeetingName).FirstOrDefault(m => m != null) ?? "-"} "
+                                    + $"youtubeFront={(Signals.ActiveWindowTitle() is { } t && VideoCalls.IsYouTubeTitle(t))}");
         // Also retry a due break that isn't on screen yet.
         if (events.Contains(ClockEvent.BreakDue) || (_clock.Phase == Phase.Due && !_overlay.IsShowing)) ShowBreak();
         Refresh();

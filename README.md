@@ -175,7 +175,14 @@ Use `-r linux-arm64` for ARM computers. This gives one `sight` program with .NET
 
 Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, pause reason, phase); `SIGHT_BREAK_AFTER=5 sight` shows a break after 5 seconds.
 
-**Tested so far**: the timer and parsing rules (unit tests), building for x64 and ARM, and the break screen and Settings drawn on a Mac. **Not yet run on a Linux desktop.** The X11, GNOME, KDE, PipeWire and camera parts are written to their documented interfaces but untested.
+**Tested so far** (unit tests, plus the ARM build in a Debian container with a virtual X11 display and the Openbox window manager):
+- The break screen covers the display, keeps keyboard focus on your app, closes after the countdown, and Skip works. A break comes due after the set screen time.
+- X11: idle time from the X server, the front window's title, meeting and YouTube windows.
+- GNOME's D-Bus interfaces (idle time, screen lock, video keeping the screen awake), against stand-in services as on Wayland.
+- Calls through `pactl` (a stand-in): a Zoom app or a browser with a Meet window pauses breaks; voice typing or a level meter doesn't.
+- An editor being open, a second launch opening Settings, and Settings on a short screen.
+
+**Not yet tested**: a real GNOME or KDE desktop, KDE's interfaces, the tray icon, logind's lock flag, a real camera and microphone, multiple displays, x64 machines, and sound.
 
 ## Layout
 
