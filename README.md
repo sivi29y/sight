@@ -8,7 +8,7 @@ This repository holds the Mac menu bar app, the iPhone app, the Android app and 
 
 - A menu bar countdown (for example `14m`), with Take a Break Now, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break and Settings.
 - It counts only active time, using how long since your last keyboard or mouse input.
-- 20 seconds or more with no input counts as a break. So do locking the screen, the display going to sleep and the Mac going to sleep.
+- Locking the screen, the display going to sleep or the Mac going to sleep for 20 seconds or more counts as a break. With the screen on, it takes 5 minutes with no keyboard or mouse input, so reading or thinking still counts as screen time.
 - Video that keeps the display awake still counts as screen time.
 - A due break waits while the camera or microphone is in use (a call) or while video plays fullscreen.
 - **No breaks while an audio or video editor is open**: Logic Pro, Final Cut Pro, GarageBand, Ableton Live, Pro Tools, Cubase, Nuendo, Studio One, REAPER, Bitwig Studio, FL Studio, Reason and Digital Performer. You can edit the list in Settings. Nothing is counted while one is open, and the 20 minutes start fresh after it closes.
@@ -112,7 +112,7 @@ Build it from `android/` with `./gradlew :wear:assembleDebug` (`wear/build/outpu
 ## Windows app
 
 - A tray app. Right-click the tray icon for Take a Break Now, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break, Settings and Quit. Hovering shows the time to the next break.
-- Counts only active time, from how long since your last keyboard or mouse input. 20 seconds or more with no input counts as a break, and so do locking the screen and sleep.
+- Counts only active time, from how long since your last keyboard or mouse input. Locking the screen or sleep for 20 seconds or more counts as a break; with the screen on, it takes 5 minutes with no input.
 - A due break waits while the camera or microphone is in use. It reads the same record as Windows' privacy indicator.
 - **No breaks while an editor is open**: Ableton Live, FL Studio, REAPER, Cubase, Nuendo, Studio One, Pro Tools, Bitwig Studio, Reason, Premiere Pro or DaVinci Resolve. You can edit the list in Settings. It's matched against the start of the program's process name.
 - **No breaks while YouTube is open**: a browser window (not minimized) whose current tab is YouTube, or the YouTube app. Browsers put the tab's title in the window title, so no permission is needed. This means a YouTube tab that's showing, playing or not.

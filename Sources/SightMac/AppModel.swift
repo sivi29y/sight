@@ -88,7 +88,8 @@ final class AppModel: ObservableObject {
                   awaySince != nil, rest, keptAwake, call, fullscreenVideo, reason ?? "-", clock.activeSeconds, clock.targetSeconds,
                   String(describing: clock.phase), String(describing: events))
         }
-        if events.contains(.breakDue) { showBreak() }
+        // Also retry a due break that isn't on screen yet (it couldn't show on an earlier tick).
+        if events.contains(.breakDue) || (clock.phase == .due && !overlay.isShowing) { showBreak() }
         if events.contains(.restedNaturally) { CloudBreakState.publish(SharedBreakState(lastBreak: now)) }
 
         // Tell the iPhone and Watch (through iCloud) that you're here, so they stay quiet.

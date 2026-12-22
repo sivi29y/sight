@@ -33,10 +33,18 @@ final class BreakClockTests: XCTestCase {
         XCTAssertEqual(clock.activeSeconds, 600)
     }
 
+    func testReadingWithoutTouchingAnythingStillCounts() {
+        var clock = BreakClock()
+        // Four minutes without input, screen on: reading, not a break.
+        let events = run(&clock, from: t0, seconds: 240, sample: ActivitySample(restSeconds: 200))
+        XCTAssertEqual(events, [])
+        XCTAssertEqual(clock.activeSeconds, 240)
+    }
+
     func testLookingAwayResetsTheCountOnce() {
         var clock = BreakClock()
         run(&clock, from: t0, seconds: 600, sample: active)
-        let events = run(&clock, from: t0.addingTimeInterval(600), seconds: 60, sample: ActivitySample(restSeconds: 25))
+        let events = run(&clock, from: t0.addingTimeInterval(600), seconds: 60, sample: ActivitySample(restSeconds: 300))
         XCTAssertEqual(events, [.restedNaturally])
         XCTAssertEqual(clock.activeSeconds, 0)
         XCTAssertEqual(clock.remainingSeconds, 1200)

@@ -82,6 +82,9 @@ public sealed class BreakClock
     public DateTime BreakEndsAt { get; private set; }
     public bool SkipNext { get; set; }
     public double MaxTickGap { get; set; } = 15;
+    /// <summary>With the screen on and no input you're probably reading, not looking away:
+    /// only this long counts as a break. Locked or asleep counts after the break length.</summary>
+    public double IdleRestSeconds { get; set; } = 5 * 60;
 
     bool _restCredited;
 
@@ -118,7 +121,7 @@ public sealed class BreakClock
             Phase = Phase.Counting;
         }
 
-        if (s.RestSeconds >= Settings.BreakSeconds)
+        if (s.RestSeconds >= (s.IsAway ? Settings.BreakSeconds : Math.Max(IdleRestSeconds, Settings.BreakSeconds)))
         {
             if (!_restCredited)
             {

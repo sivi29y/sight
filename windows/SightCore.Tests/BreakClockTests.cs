@@ -25,8 +25,22 @@ public class BreakClockTests
     {
         var c = new BreakClock();
         Run(c, T0, 600, Active);
-        Assert.Equal(new[] { ClockEvent.RestedNaturally }, Run(c, T0.AddSeconds(600), 60, new ActivitySample(25)));
+        Assert.Equal(new[] { ClockEvent.RestedNaturally }, Run(c, T0.AddSeconds(600), 60, new ActivitySample(300)));
         Assert.Equal(0, c.ActiveSeconds);
+    }
+
+    [Fact] public void ReadingWithoutInputStillCounts()
+    {
+        var c = new BreakClock();
+        Assert.Empty(Run(c, T0, 240, new ActivitySample(200)));
+        Assert.Equal(240, c.ActiveSeconds);
+    }
+
+    [Fact] public void ALockOfTheBreakLengthCounts()
+    {
+        var c = new BreakClock();
+        Run(c, T0, 600, Active);
+        Assert.Equal(new[] { ClockEvent.RestedNaturally }, Run(c, T0.AddSeconds(600), 30, new ActivitySample(25, IsAway: true)));
     }
 
     [Fact] public void NothingCountsWhileLocked()

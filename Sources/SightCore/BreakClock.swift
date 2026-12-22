@@ -76,6 +76,10 @@ public struct BreakClock: Equatable, Sendable {
     /// Longest gap between ticks that still counts as active time; longer gaps
     /// (the Mac slept, the app was stalled) are not counted.
     public var maxTickGap: TimeInterval = 15
+    /// Without input but with the screen still on, you're probably reading or
+    /// thinking, not looking away: only this long counts as a break. (Locking
+    /// the screen or letting it sleep counts after the break length.)
+    public var idleRestSeconds: TimeInterval = 5 * 60
 
     /// The current rest stretch has already reset the count.
     private var restCredited = false
@@ -117,7 +121,9 @@ public struct BreakClock: Equatable, Sendable {
         }
 
         // Looking away long enough counts as a break, whatever else is going on.
-        let rested = sample.restSeconds >= TimeInterval(settings.breakSeconds) && !sample.displayKeptAwake
+        let rested = sample.isAway
+            ? sample.restSeconds >= TimeInterval(settings.breakSeconds)
+            : sample.restSeconds >= max(idleRestSeconds, TimeInterval(settings.breakSeconds)) && !sample.displayKeptAwake
         if rested {
             if !restCredited {
                 restCredited = true
