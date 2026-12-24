@@ -1,6 +1,6 @@
 cask "sight" do
   version "0.1.0"
-  sha256 "10be8213cdf92eab6c3642000b61a47f7b03c05ed1be8c0dcd7afc688c4bdd48"
+  sha256 "e648e70882b73c5bcbe1302526c5791712078333b52cfc7b3496e116051bab88"
 
   url "https://github.com/sivi29y/sight/releases/download/v#{version}/Sight-#{version}-mac.dmg"
   name "Sight"
