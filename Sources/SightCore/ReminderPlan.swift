@@ -58,6 +58,16 @@ public enum ReminderPlanner {
     /// iOS keeps at most 64 pending notifications per app; leave a little room.
     public static let maxPending = 60
 
+    /// Whether a repeating alert (first at `repeatStart` + `cycle`, then every `cycle`) already
+    /// comes when it should after a break that ended at `anchor`. Then it's left alone:
+    /// adding it again would restart its wait from now and make the next alert late.
+    public static func repeatingAlertIsOnTime(repeatStart: Date, cycle: TimeInterval, interval: TimeInterval,
+                                              anchor: Date, tolerance: TimeInterval = 30) -> Bool {
+        let due = anchor.addingTimeInterval(interval).timeIntervalSince(repeatStart)
+        let cycles = (due / cycle).rounded()
+        return cycles >= 1 && abs(due - cycles * cycle) <= tolerance
+    }
+
     /// - Parameters:
     ///   - anchor: when the current 20-minute cycle started (Start pressed, or the last break).
     ///   - now: reminders before this are left out.

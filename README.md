@@ -57,7 +57,7 @@ The project uses automatic signing with no team set, so pick your own team in Xc
 2. Connect the iPhone (or pair it over Wi-Fi). On the phone, turn on Settings › Privacy & Security › Developer Mode if asked.
 3. Open `iOS/Sight.xcodeproj`, choose your iPhone as the run destination and press Run. Xcode creates the certificate and profile for `com.tripletwenty.sight.ios` the first time.
 
-The Mac and iPhone each keep their own break clock; they don't sync.
+The Mac and iPhone each keep their own break clock and share breaks through iCloud (see below).
 
 ## Apple Watch app
 
@@ -70,10 +70,11 @@ The iPhone and Watch keep the same schedule and settings over the direct Watch l
 
 ## Mac ↔ iPhone and Watch sync (iCloud)
 
-While you're active at the Mac, the iPhone and Watch stay quiet, because the Mac reminds you. Breaks you take at the Mac also restart their 20 minutes. The Mac shares two times through iCloud's key-value store: "last break" and "at the Mac". That's a few hundred bytes, and Apple doesn't count it against your iCloud storage.
+While you're active at the Mac, the iPhone and Watch stay quiet, because the Mac reminds you. Breaks you take on any of them restart the 20 minutes on the others. They share two times through iCloud's key-value store: "last break" and "at the Mac". That's a few hundred bytes, and Apple doesn't count it against your iCloud storage.
 
 - **It needs your developer team.** Put it in `iOS/Local.xcconfig` (git ignores this file) as `DEVELOPMENT_TEAM = XXXXXXXXXX`. Then build the Mac app from Xcode with the **Sight (Mac)** scheme, and the iPhone app with **Sight**. The first Run from Xcode registers your Mac (or iPhone) with your team, which Apple needs before it signs apps with iCloud.
-- **The iPhone catches up when it gets the chance:** when Sight opens, when iOS gives it background time, or while it's running. iOS doesn't let it listen all the time, so an alert can still come shortly after you were at the Mac.
+- **The iPhone catches up when it gets the chance:** when Sight opens, when iOS gives it background time, or while it's running. iOS doesn't let it listen all the time, so an alert can still come while you're at the Mac if Sight hasn't been open on the iPhone for a while. The Mac listens all the time, so it follows iPhone breaks as soon as iCloud delivers them.
+- **The clocks count differently:** the Mac counts active screen time and waits for calls to end; the iPhone can only count minutes. So after the same break their next alerts can still differ.
 - **`scripts/build-app.sh` still works, without sync.** The Mac app runs exactly as before; it just keeps its breaks to itself.
 
 ## Android app

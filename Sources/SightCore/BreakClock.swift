@@ -220,11 +220,18 @@ public struct BreakClock: Equatable, Sendable {
 
     public mutating func setSkipNext(_ value: Bool) { skipNext = value }
 
-    /// A break seen elsewhere (another device). Counts only if newer than ours.
-    public mutating func recordBreak(at date: Date) {
+    /// A break seen elsewhere (the iPhone or Watch, through iCloud). Counts only if newer
+    /// than ours. The news can arrive late, so the count restarts from the break, not from now.
+    public mutating func recordBreak(at date: Date, now: Date) {
+        let date = min(date, now)   // the other device's clock may run a little ahead
         if let last = lastBreak, last >= date { return }
-        guard !isOnBreak else { return }
-        resetCount(now: date)
+        guard !isOnBreak, !isPaused else { return }
+        lastBreak = date
+        let since = now.timeIntervalSince(date)
+        guard since < activeSeconds else { return }   // this count already began after that break
+        activeSeconds = since
+        targetSeconds = TimeInterval(settings.intervalSeconds)
+        if (phase == .due || phase == .waiting) && activeSeconds < targetSeconds { phase = .counting }
     }
 
     public mutating func update(settings newValue: SightSettings) {

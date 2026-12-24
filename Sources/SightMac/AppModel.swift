@@ -27,6 +27,7 @@ final class AppModel: ObservableObject {
     private let tickInterval: TimeInterval = 5
     /// Last time "you're at the Mac" went to iCloud (at most once a minute).
     private var lastPublished = Date.distantPast
+    private var cloudToken: NSObjectProtocol?
 
     private init() {
         let s = SettingsStore.load()
@@ -36,6 +37,8 @@ final class AppModel: ObservableObject {
 
     func start() {
         observeAwayNotifications()
+        cloudToken = CloudBreakState.observe { Task { @MainActor in AppModel.shared.followCloud() } }
+        followCloud()
         lastTick = Date()
         timer = Timer.scheduledTimer(withTimeInterval: tickInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -43,6 +46,12 @@ final class AppModel: ObservableObject {
         timer?.tolerance = 1
         RunLoop.main.add(timer!, forMode: .common)
         LaunchAtLogin.registerOnFirstRun()
+    }
+
+    /// A break taken on the iPhone or Watch restarts the Mac's count too.
+    private func followCloud() {
+        guard let last = CloudBreakState.read()?.lastBreak else { return }
+        clock.recordBreak(at: last, now: Date())
     }
 
     // MARK: Tick
@@ -94,7 +103,7 @@ final class AppModel: ObservableObject {
 
         // Tell the iPhone and Watch (through iCloud) that you're here, so they stay quiet.
         let atMac = awaySince == nil && rest < Double(settings.breakSeconds)
-            && [.counting, .waiting, .due].contains(clock.phase)
+            && [.counting, .waiting, .due, .suppressed].contains(clock.phase)
         if atMac && now.timeIntervalSince(lastPublished) >= 60 {
             lastPublished = now
             CloudBreakState.publish(SharedBreakState(macActiveAt: now))

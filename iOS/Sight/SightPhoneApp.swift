@@ -82,10 +82,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    /// Ask iOS for background time about every hour to top up the schedule.
+    /// Ask iOS for background time to follow the Mac and top up the schedule. This is the
+    /// earliest it may come; iOS decides when it really does.
     static func scheduleRefresh() {
         let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
-        request.earliestBeginDate = Date().addingTimeInterval(60 * 60)
+        request.earliestBeginDate = Date().addingTimeInterval(15 * 60)
         try? BGTaskScheduler.shared.submit(request)
     }
 

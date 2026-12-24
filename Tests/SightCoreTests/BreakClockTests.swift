@@ -178,10 +178,10 @@ final class BreakClockTests: XCTestCase {
     func testBreakFromAnotherDeviceOnlyIfNewer() {
         var clock = BreakClock()
         run(&clock, from: t0, seconds: 600, sample: active)
-        clock.recordBreak(at: t0.addingTimeInterval(500))
+        clock.recordBreak(at: t0.addingTimeInterval(500), now: t0.addingTimeInterval(500))
         XCTAssertEqual(clock.activeSeconds, 0)
         run(&clock, from: t0.addingTimeInterval(600), seconds: 100, sample: active)
-        clock.recordBreak(at: t0.addingTimeInterval(400))
+        clock.recordBreak(at: t0.addingTimeInterval(400), now: t0.addingTimeInterval(500))
         XCTAssertEqual(clock.activeSeconds, 100)
     }
 

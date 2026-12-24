@@ -83,6 +83,10 @@ final class PhoneModel: ObservableObject {
         applyingRemote = true
         defer { applyingRemote = false }
         changedAt = remote.changedAt
+        // Running before and after with a later start: a break taken on the Watch (not Start).
+        if isRunning, remote.running, remote.anchor > max(anchor, shared.lastBreak ?? .distantPast) {
+            breakTaken(at: remote.anchor)
+        }
         isRunning = remote.running
         anchor = remote.anchor
         defaults.set(isRunning, forKey: "running")
@@ -130,11 +134,17 @@ final class PhoneModel: ObservableObject {
     /// The user says they just looked away: start a fresh 20 minutes from now.
     func tookBreakNow() async {
         let now = Date()
-        shared.lastBreak = now
-        BreakStateStore.save(shared)
+        breakTaken(at: now)
         setRunning(isRunning, anchor: now)
         changed()
         await reschedule()
+    }
+
+    /// Remember a break and tell the Mac through iCloud, so its count restarts too.
+    private func breakTaken(at date: Date) {
+        shared = shared.merged(with: SharedBreakState(lastBreak: date))
+        BreakStateStore.save(shared)
+        CloudBreakState.publish(SharedBreakState(lastBreak: date))
     }
 
     private func setRunning(_ running: Bool, anchor: Date) {
@@ -230,11 +240,19 @@ final class PhoneModel: ObservableObject {
     /// whenever the schedule changes (Start, a break, settings, the Mac in use).
     private func scheduleRepeatingAlert(anchor: Date, quiet: Date?, now: Date) async {
         let cycle = TimeInterval(settings.intervalSeconds + settings.breakSeconds)
-        let key = "\(settings.intervalSeconds)|\(settings.breakSeconds)|\(settings.soundEnabled)|\(Int(anchor.timeIntervalSince1970))"
+        let setup = "\(settings.intervalSeconds)|\(settings.breakSeconds)|\(settings.soundEnabled)|"
+        let key = setup + "\(Int(anchor.timeIntervalSince1970))"
         let requests = await center.pendingNotificationRequests()
         let others = requests.map(\.identifier).filter { $0 != Self.repeatingID && $0 != "sight.test" }
         if !others.isEmpty { center.removePendingNotificationRequests(withIdentifiers: others) }   // from older versions
         let have = requests.contains { $0.identifier == Self.repeatingID }
+
+        // A break taken when this alert asked for it: the next one is already on time.
+        if have, quiet == nil, key != scheduleKey, scheduleKey?.hasPrefix(setup) == true, let start = repeatStart,
+           ReminderPlanner.repeatingAlertIsOnTime(repeatStart: start, cycle: cycle,
+                                                  interval: TimeInterval(settings.intervalSeconds), anchor: anchor) {
+            scheduleKey = key
+        }
 
         // While you're at the Mac (quiet), restart the cycle on every check, so the
         // first iPhone alert stays a full cycle after you were last seen there.
@@ -327,8 +345,7 @@ final class PhoneModel: ObservableObject {
     func overlayFinished() {
         guard let ends = overlayEndsAt else { return }
         overlayEndsAt = nil
-        shared.lastBreak = ends
-        BreakStateStore.save(shared)
+        breakTaken(at: ends)
         changed()
     }
 
