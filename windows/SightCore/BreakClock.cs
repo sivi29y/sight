@@ -211,6 +211,15 @@ public sealed class BreakClock
         Reset(now);
     }
 
+    /// <summary>You already looked away on your own: count the full interval again from now.
+    /// Does nothing while paused (Resume starts fresh anyway) or during a break.</summary>
+    public void Restart(DateTime now)
+    {
+        if (IsPaused || IsOnBreak) return;
+        Reset(now);
+        if (Phase is Phase.Due or Phase.Waiting) Phase = Phase.Counting;
+    }
+
     public void Update(SightSettings settings)
     {
         double oldInterval = Settings.IntervalSeconds;

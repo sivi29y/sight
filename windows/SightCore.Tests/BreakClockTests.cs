@@ -85,6 +85,46 @@ public class BreakClockTests
         Assert.Equal(new[] { ClockEvent.BreakDue }, Run(c, T0.AddSeconds(1200), 120, Active));
     }
 
+    [Fact] public void RestartCountsTheFullIntervalAgain()
+    {
+        var c = new BreakClock();
+        Run(c, T0, 600, Active);
+        var now = T0.AddSeconds(600);
+        c.Restart(now);
+        Assert.Equal(1200, c.RemainingSeconds);
+        Assert.Equal(now, c.LastBreak);
+        Assert.Empty(Run(c, now, 1195, Active));
+        Assert.Equal(new[] { ClockEvent.BreakDue }, c.Tick(now.AddSeconds(1200), 5, Active));
+    }
+
+    [Fact] public void RestartClearsASnoozeAndAWaitingBreak()
+    {
+        var c = new BreakClock();
+        Run(c, T0, 1200, Active);
+        c.StartBreak(T0);
+        c.SkipBreak();
+        c.Restart(T0);
+        Assert.Equal(1200, c.RemainingSeconds);
+
+        Run(c, T0, 1200, new ActivitySample(1, MustWait: true));
+        Assert.Equal(Phase.Waiting, c.Phase);
+        c.Restart(T0);
+        Assert.Equal(Phase.Counting, c.Phase);
+        Assert.Equal(1200, c.RemainingSeconds);
+    }
+
+    [Fact] public void RestartLeavesAPauseOrABreakAlone()
+    {
+        var c = new BreakClock();
+        c.Pause(T0.AddHours(1));
+        c.Restart(T0);
+        Assert.True(c.IsPaused);
+        c.Resume(T0);
+        c.StartBreak(T0);
+        c.Restart(T0);
+        Assert.True(c.IsOnBreak);
+    }
+
     [Fact] public void AlwaysOnByDefaultAndPauseAppsMatch()
     {
         var s = new SightSettings();

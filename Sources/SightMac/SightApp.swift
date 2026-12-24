@@ -36,6 +36,7 @@ struct MenuContent: View {
         if model.clock.isPaused {
             Button("Resume") { model.resume() }
         } else {
+            Button("Restart Timer") { model.restartTimer() }
             Button("Pause for 1 Hour") { model.pause(for: 3600) }
             Button("Pause Until Tomorrow") { model.pauseUntilTomorrow() }
         }

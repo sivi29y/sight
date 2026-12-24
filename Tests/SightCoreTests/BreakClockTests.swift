@@ -70,6 +70,43 @@ final class BreakClockTests: XCTestCase {
         XCTAssertEqual(after, [.breakDue])
     }
 
+    func testRestartCountsTheFullIntervalAgain() {
+        var clock = BreakClock()
+        run(&clock, from: t0, seconds: 600, sample: active)
+        let now = t0.addingTimeInterval(600)
+        clock.restart(now: now)
+        XCTAssertEqual(clock.remainingSeconds, 1200)
+        XCTAssertEqual(clock.lastBreak, now)
+        XCTAssertEqual(run(&clock, from: now, seconds: 1195, sample: active), [])
+        XCTAssertEqual(clock.tick(now: now.addingTimeInterval(1200), elapsed: 5, sample: active), [.breakDue])
+    }
+
+    func testRestartClearsASnoozeAndAWaitingBreak() {
+        var clock = BreakClock()
+        run(&clock, from: t0, seconds: 1200, sample: active)
+        clock.startBreak(now: t0)
+        clock.skipBreak()
+        clock.restart(now: t0)
+        XCTAssertEqual(clock.remainingSeconds, 1200)
+
+        run(&clock, from: t0, seconds: 1200, sample: ActivitySample(restSeconds: 1, mustWait: true))
+        XCTAssertEqual(clock.phase, .waiting)
+        clock.restart(now: t0)
+        XCTAssertEqual(clock.phase, .counting)
+        XCTAssertEqual(clock.remainingSeconds, 1200)
+    }
+
+    func testRestartLeavesAPauseOrABreakAlone() {
+        var clock = BreakClock()
+        clock.pause(until: t0.addingTimeInterval(3600))
+        clock.restart(now: t0)
+        XCTAssertTrue(clock.isPaused)
+        clock.resume(now: t0)
+        clock.startBreak(now: t0)
+        clock.restart(now: t0)
+        XCTAssertTrue(clock.isOnBreak)
+    }
+
     func testFinishingABreakStartsANewCount() {
         var clock = BreakClock()
         run(&clock, from: t0, seconds: 1200, sample: active)

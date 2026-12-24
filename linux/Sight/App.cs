@@ -98,6 +98,7 @@ sealed class Controller
     readonly IClassicDesktopStyleApplicationLifetime _desktop;
     readonly TrayIcon _tray;
     readonly NativeMenuItem _status = new() { IsEnabled = false };
+    readonly NativeMenuItem _restart = new("Restart timer");
     readonly NativeMenuItem _pauseHour = new("Pause for 1 hour");
     readonly NativeMenuItem _pauseTomorrow = new("Pause until tomorrow");
     readonly NativeMenuItem _resume = new("Resume");
@@ -123,6 +124,7 @@ sealed class Controller
 
         var breakNow = new NativeMenuItem("Take a break now");
         breakNow.Click += (_, _) => BreakNow();
+        _restart.Click += (_, _) => RestartTimer();
         _pauseHour.Click += (_, _) => { _clock.Pause(DateTime.Now.AddHours(1)); Refresh(); };
         _pauseTomorrow.Click += (_, _) => { _clock.Pause(DateTime.Today.AddDays(1)); Refresh(); };
         _resume.Click += (_, _) => { _clock.Resume(DateTime.Now); Refresh(); };
@@ -135,7 +137,7 @@ sealed class Controller
         var menu = new NativeMenu();
         foreach (var item in new NativeMenuItemBase[]
                  {
-                     _status, new NativeMenuItemSeparator(), breakNow, _pauseHour, _pauseTomorrow, _resume, _skipNext,
+                     _status, new NativeMenuItemSeparator(), breakNow, _restart, _pauseHour, _pauseTomorrow, _resume, _skipNext,
                      new NativeMenuItemSeparator(), settingsItem, quit,
                  })
             menu.Items.Add(item);
@@ -272,6 +274,15 @@ sealed class Controller
         ShowBreak();
     }
 
+    /// <summary>"I already looked away": start the count again from the full interval.</summary>
+    void RestartTimer()
+    {
+        var now = DateTime.Now;
+        _clock.Restart(now);
+        _lastTick = now;   // don't count the seconds before the click
+        Refresh();
+    }
+
     void ShowBreak()
     {
         if (_overlay.IsShowing || _awaySince != null) return;
@@ -327,7 +338,7 @@ sealed class Controller
         var text = StatusText();
         _status.Header = text;
         _tray.ToolTipText = $"Sight – {text}";
-        _pauseHour.IsVisible = _pauseTomorrow.IsVisible = !_clock.IsPaused;
+        _restart.IsVisible = _pauseHour.IsVisible = _pauseTomorrow.IsVisible = !_clock.IsPaused;
         _resume.IsVisible = _clock.IsPaused;
         _skipNext.IsChecked = _clock.SkipNext;
     }

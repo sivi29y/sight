@@ -62,6 +62,7 @@ sealed class TrayApp : ApplicationContext
     readonly NotifyIcon _tray;
     readonly ContextMenuStrip _menu = new();
     readonly ToolStripMenuItem _status = new() { Enabled = false };
+    readonly ToolStripMenuItem _restart = new("Restart timer");
     readonly ToolStripMenuItem _pauseHour = new("Pause for 1 hour");
     readonly ToolStripMenuItem _pauseTomorrow = new("Pause until tomorrow");
     readonly ToolStripMenuItem _resume = new("Resume");
@@ -85,11 +86,12 @@ sealed class TrayApp : ApplicationContext
         _menu.Items.Add(_status);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Take a break now", null, (_, _) => BreakNow());
+        _restart.Click += (_, _) => RestartTimer();
         _pauseHour.Click += (_, _) => { _clock.Pause(DateTime.Now.AddHours(1)); Refresh(); };
         _pauseTomorrow.Click += (_, _) => { _clock.Pause(DateTime.Today.AddDays(1)); Refresh(); };
         _resume.Click += (_, _) => { _clock.Resume(DateTime.Now); Refresh(); };
         _skipNext.CheckedChanged += (_, _) => _clock.SkipNext = _skipNext.Checked;
-        _menu.Items.AddRange(new ToolStripItem[] { _pauseHour, _pauseTomorrow, _resume, _skipNext, new ToolStripSeparator() });
+        _menu.Items.AddRange(new ToolStripItem[] { _restart, _pauseHour, _pauseTomorrow, _resume, _skipNext, new ToolStripSeparator() });
         _menu.Items.Add("Settings…", null, (_, _) => OpenSettings());
         _menu.Items.Add("Quit Sight", null, (_, _) => Quit());
         _menu.Opening += (_, _) => Refresh();
@@ -143,6 +145,15 @@ sealed class TrayApp : ApplicationContext
         if (_clock.IsOnBreak) return;
         if (_clock.IsPaused) _clock.Resume(DateTime.Now);
         ShowBreak();
+    }
+
+    /// <summary>"I already looked away": start the count again from the full interval.</summary>
+    void RestartTimer()
+    {
+        var now = DateTime.Now;
+        _clock.Restart(now);
+        _lastTick = now;   // don't count the seconds before the click
+        Refresh();
     }
 
     void ShowBreak()
@@ -214,7 +225,7 @@ sealed class TrayApp : ApplicationContext
         _status.Text = text;
         var tip = $"Sight – {text}";
         _tray.Text = tip.Length > 63 ? tip[..63] : tip;   // Windows limits tray tooltips to 63 characters
-        _pauseHour.Visible = _pauseTomorrow.Visible = !_clock.IsPaused;
+        _restart.Visible = _pauseHour.Visible = _pauseTomorrow.Visible = !_clock.IsPaused;
         _resume.Visible = _clock.IsPaused;
     }
 

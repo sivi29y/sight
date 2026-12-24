@@ -210,6 +210,14 @@ public struct BreakClock: Equatable, Sendable {
         resetCount(now: now)
     }
 
+    /// You already looked away on your own: count the full interval again from now.
+    /// Does nothing while paused (Resume starts fresh anyway) or during a break.
+    public mutating func restart(now: Date) {
+        guard !isPaused, !isOnBreak else { return }
+        resetCount(now: now)
+        if phase == .due || phase == .waiting { phase = .counting }
+    }
+
     public mutating func setSkipNext(_ value: Bool) { skipNext = value }
 
     /// A break seen elsewhere (another device). Counts only if newer than ours.

@@ -137,6 +137,15 @@ final class AppModel: ObservableObject {
 
     func resume() { clock.resume(now: Date()) }
 
+    /// "I already looked away": start the count again from the full interval.
+    func restartTimer() {
+        guard !clock.isPaused, !clock.isOnBreak else { return }
+        let now = Date()
+        clock.restart(now: now)
+        lastTick = now   // don't count the seconds before the click
+        CloudBreakState.publish(SharedBreakState(lastBreak: now))
+    }
+
     func setSkipNext(_ value: Bool) { clock.setSkipNext(value) }
 
     // MARK: Lock and sleep count as looking away

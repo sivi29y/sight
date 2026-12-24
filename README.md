@@ -6,7 +6,7 @@ This repository holds the Mac menu bar app, the iPhone app, the Android app and 
 
 ## Mac app
 
-- A menu bar countdown (for example `14m`), with Take a Break Now, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break and Settings.
+- A menu bar countdown (for example `14m`), with Take a Break Now, Restart Timer (for when you already looked away), Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break and Settings.
 - It counts only active time, using how long since your last keyboard or mouse input.
 - Locking the screen, the display going to sleep or the Mac going to sleep for 20 seconds or more counts as a break. With the screen on, it takes 5 minutes with no keyboard or mouse input, so reading or thinking still counts as screen time.
 - Video that keeps the display awake still counts as screen time.
@@ -111,7 +111,7 @@ Build it from `android/` with `./gradlew :wear:assembleDebug` (`wear/build/outpu
 
 ## Windows app
 
-- A tray app. Right-click the tray icon for Take a Break Now, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break, Settings and Quit. Hovering shows the time to the next break.
+- A tray app. Right-click the tray icon for Take a Break Now, Restart Timer, Pause for 1 Hour, Pause Until Tomorrow, Skip Next Break, Settings and Quit. Hovering shows the time to the next break.
 - Counts only active time, from how long since your last keyboard or mouse input. Locking the screen or sleep for 20 seconds or more counts as a break; with the screen on, it takes 5 minutes with no input.
 - A due break waits while the camera or microphone is in use. It reads the same record as Windows' privacy indicator.
 - **No breaks while an editor is open**: Ableton Live, FL Studio, REAPER, Cubase, Nuendo, Studio One, Pro Tools, Bitwig Studio, Reason, Premiere Pro or DaVinci Resolve. You can edit the list in Settings. It's matched against the start of the program's process name.
@@ -143,7 +143,7 @@ A tray app with the same rules as the Mac and Windows apps. It's C# with Avaloni
   - a video call is live: the camera or microphone is on in Zoom, Teams, Webex, Slack, Discord, Skype, Signal, Telegram or WhatsApp, or in a meeting window (Google Meet, Zoom, Teams, Jitsi, Whereby, Webex);
   - YouTube is the window in front and video is playing.
 - A due break waits while the camera or microphone is on, or while a fullscreen video plays.
-- Tray menu: status, Take a break now, Pause for 1 hour, Pause until tomorrow, Skip next break, Settings, Quit. Starting Sight again (or `sight --settings`) opens Settings.
+- Tray menu: status, Take a break now, Restart timer, Pause for 1 hour, Pause until tomorrow, Skip next break, Settings, Quit. Starting Sight again (or `sight --settings`) opens Settings.
 - Settings live in `~/.config/sight/settings.json`. Start at login is an entry in `~/.config/autostart`, on by default.
 
 What it reads, and where each comes from:
