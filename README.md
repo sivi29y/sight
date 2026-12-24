@@ -11,7 +11,7 @@ It's free, open source (MIT), and runs on Mac, Windows, Linux, iPhone with Apple
 - **Never takes your keyboard.** On computers and Android, typing keeps going to the app you were in, and you can always skip.
 - **Already looked away?** On computers, choose **Restart Timer** and the 20 minutes start again.
 
-<!-- Evidence page: when docs/EVIDENCE.md is added, link it here: "Does the 20-20-20 rule work? See [the evidence](docs/EVIDENCE.md)." -->
+**Does the rule work?** Probably a little, for eye strain, while you keep doing it. [Read the evidence](docs/EVIDENCE.md), including the study that found no benefit.
 
 ## Download
 
