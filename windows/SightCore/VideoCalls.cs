@@ -61,4 +61,28 @@ public static class VideoCalls
     public static bool IsYouTubeTitle(string title) =>
         title.Contains(" - YouTube", StringComparison.Ordinal) || title.Contains(" – YouTube", StringComparison.Ordinal)
         || title.StartsWith("YouTube", StringComparison.Ordinal);
+
+    /// <summary>The call going on (Linux), from which programs use the camera and microphone.
+    /// <paramref name="micPrograms"/> is null when the system can't say who is recording; then
+    /// <paramref name="micOn"/> says whether anyone is, and any open call app counts.</summary>
+    public static string? LiveCall(IReadOnlyCollection<string> cameraPrograms, bool cameraOn,
+        IReadOnlyCollection<string>? micPrograms, bool micOn,
+        IEnumerable<string> running, Func<IReadOnlyCollection<string>> windowTitles)
+    {
+        if (!cameraOn && !micOn) return null;
+
+        var users = cameraPrograms.Concat(micPrograms ?? running).ToList();
+        foreach (var u in users)
+            if (AppName(u) is { } name) return name;
+
+        if (users.Any(IsBrowser) || micPrograms == null)
+        {
+            var titles = windowTitles();
+            foreach (var title in titles)
+                if (MeetingName(title) is { } meeting) return meeting;
+            // On Wayland there are no window titles to read: a browser using the camera is taken for a call.
+            if (titles.Count == 0 && cameraPrograms.Any(IsBrowser)) return "browser";
+        }
+        return null;
+    }
 }

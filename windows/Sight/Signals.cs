@@ -49,8 +49,7 @@ static class Signals
         {
             using var sub = key.OpenSubKey(name);
             if (sub == null) continue;
-            if (sub.GetValue("LastUsedTimeStop") is long stop && stop == 0 &&
-                sub.GetValue("LastUsedTimeStart") is long start && start > 0) return true;
+            if (WindowsRules.InUse(sub.GetValue("LastUsedTimeStart"), sub.GetValue("LastUsedTimeStop"))) return true;
             if (depth < 1 && AnyActive(sub, depth + 1)) return true;   // NonPackaged\<app>
         }
         return false;
@@ -74,17 +73,19 @@ static class Signals
         return null;
     }
 
-    static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen",
-    };
-
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
     delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+
+    static string ProgramName(IntPtr hWnd)
+    {
+        GetWindowThreadProcessId(hWnd, out var pid);
+        using var p = Process.GetProcessById((int)pid);
+        return p.ProcessName;
+    }
 
     /// <summary>
     /// True if a browser window (not minimized) shows a YouTube tab, or the YouTube app is open.
@@ -99,20 +100,9 @@ static class Signals
             if (!IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
             sb.Clear();
             if (GetWindowText(hWnd, sb, sb.Capacity) == 0) return true;
-            var title = sb.ToString();
-            if (!title.Contains("YouTube", StringComparison.OrdinalIgnoreCase)) return true;
-            GetWindowThreadProcessId(hWnd, out var pid);
-            try
-            {
-                using var p = Process.GetProcessById((int)pid);
-                if (Browsers.Contains(p.ProcessName) || title.Equals("YouTube", StringComparison.OrdinalIgnoreCase))
-                {
-                    found = true;
-                    return false;
-                }
-            }
-            catch { }
-            return true;
+            try { found = WindowsRules.ShowsYouTube(sb.ToString(), () => ProgramName(hWnd)); }
+            catch { }   // the program just ended
+            return !found;
         }, IntPtr.Zero);
         return found;
     }

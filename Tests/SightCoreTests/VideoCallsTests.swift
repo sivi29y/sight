@@ -51,9 +51,32 @@ final class VideoCallsTests: XCTestCase {
     /// A paused or background YouTube tab must not count; only one that's showing.
     func testOnlyAShowingYouTubeTabCounts() {
         let background = BrowserTab.parse("A https://docs.google.com/\n- https://www.youtube.com/watch?v=1")
-        XCTAssertFalse(background.contains { $0.showing && VideoCalls.isYouTube($0.url) })
+        XCTAssertFalse(VideoCalls.showsYouTube(background))
         let front = BrowserTab.parse("- https://docs.google.com/\nA https://www.youtube.com/watch?v=1")
-        XCTAssertTrue(front.contains { $0.showing && VideoCalls.isYouTube($0.url) })
+        XCTAssertTrue(VideoCalls.showsYouTube(front))
+    }
+
+    func testACallAppWinsWithoutAskingBrowsers() {
+        let call = VideoCalls.liveCall(among: [("com.google.Chrome", "Google Chrome"), ("us.zoom.xos", "zoom.us")]) { _ in
+            XCTFail("asking a browser can show a permission prompt")
+            return nil
+        }
+        XCTAssertEqual(call, "Zoom")
+    }
+
+    func testAMeetingInABackgroundTabIsStillACall() {
+        let tabs = BrowserTab.parse("A https://docs.google.com/\n- https://meet.google.com/abc-defg-hij")
+        let call = VideoCalls.liveCall(among: [("com.google.Chrome", "Google Chrome")]) { $0 == "com.google.Chrome" ? tabs : nil }
+        XCTAssertEqual(call, "Google Meet")
+    }
+
+    func testOtherMicrophoneUseIsNotACall() {
+        // Dictation in an editor, a browser with no meeting, and one that can't be asked.
+        let apps: [(bundleID: String?, name: String?)] = [("com.apple.TextEdit", "TextEdit"), ("com.google.Chrome", "Google Chrome"),
+                                                         ("org.mozilla.firefox", "Firefox"), (nil, nil)]
+        XCTAssertNil(VideoCalls.liveCall(among: apps) {
+            $0 == "com.google.Chrome" ? [BrowserTab(url: "https://meet.google.com/", showing: true)] : nil
+        })
     }
 
     func testOldSettingsGetCallPausingOn() throws {

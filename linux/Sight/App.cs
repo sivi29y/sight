@@ -242,27 +242,9 @@ sealed class Controller
     /// <summary>The call service while the camera or microphone is on in a call app or meeting window.</summary>
     static string? LiveCall(List<int> cameraUsers, List<LinuxParse.Recorder>? micUsers, HashSet<string> running)
     {
-        if (cameraUsers.Count == 0 && (micUsers == null ? !Signals.MicrophoneInUse(null) : micUsers.Count == 0)) return null;
-
-        var users = cameraUsers.Select(Signals.ProgramName).OfType<string>().ToList();
-        if (micUsers != null)
-            users.AddRange(micUsers.Select(r => r.Pid is { } p ? Signals.ProgramName(p) ?? r.Program : r.Program));
-        else
-            users.AddRange(running);   // can't tell who's recording: any open call app counts
-
-        foreach (var u in users)
-            if (VideoCalls.AppName(u) is { } name) return name;
-
-        var browser = users.Any(VideoCalls.IsBrowser);
-        if (browser || micUsers == null)
-        {
-            foreach (var title in Signals.WindowTitles())
-                if (VideoCalls.MeetingName(title) is { } meeting) return meeting;
-            // On Wayland there are no window titles to read: a browser using the camera is taken for a call.
-            if (cameraUsers.Select(Signals.ProgramName).OfType<string>().Any(VideoCalls.IsBrowser)
-                && Signals.WindowTitles().Count == 0) return "browser";
-        }
-        return null;
+        var camera = cameraUsers.Select(Signals.ProgramName).OfType<string>().ToList();
+        var mic = micUsers?.Select(r => r.Pid is { } p ? Signals.ProgramName(p) ?? r.Program : r.Program).ToList();
+        return VideoCalls.LiveCall(camera, cameraUsers.Count > 0, mic, Signals.MicrophoneInUse(micUsers), running, Signals.WindowTitles);
     }
 
     // MARK: Break

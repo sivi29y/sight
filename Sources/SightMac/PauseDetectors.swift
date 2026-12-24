@@ -41,16 +41,8 @@ enum PauseDetectors {
             candidates.append(safari)
         }
 
-        for app in candidates {
-            if let name = VideoCalls.appName(bundleID: app.bundleIdentifier, name: app.localizedName) { return name }
-        }
-        for app in candidates {
-            guard let id = app.bundleIdentifier, let browser = Browser(bundleID: id),
-                  let tabs = tabs(browser) else { continue }
-            // Any tab: you can switch tabs during a Meet call and it goes on.
-            if let name = tabs.lazy.compactMap({ VideoCalls.meetingName(forURL: $0.url) }).first { return name }
-        }
-        return nil
+        return VideoCalls.liveCall(among: candidates.map { ($0.bundleIdentifier, $0.localizedName) },
+                                   tabs: { id in Browser(bundleID: id).flatMap { tabs($0) } })
     }
 
     // MARK: YouTube
@@ -90,7 +82,7 @@ enum PauseDetectors {
 
     private static func showingYouTube(_ browser: Browser) -> Bool {
         guard browser.scriptable else { return true }   // can't ask: any video counts
-        return tabs(browser)?.contains { $0.showing && VideoCalls.isYouTube($0.url) } ?? false
+        return tabs(browser).map(VideoCalls.showsYouTube) ?? false
     }
 
     enum Browser: String, CaseIterable {

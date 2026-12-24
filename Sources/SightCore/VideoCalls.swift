@@ -65,6 +65,27 @@ public enum VideoCalls {
         guard let host = URL(string: address)?.host?.lowercased() else { return false }
         return host == "youtube.com" || host.hasSuffix(".youtube.com") || host == "youtu.be"
     }
+
+    /// A YouTube tab is the one showing; a paused or background tab doesn't count.
+    public static func showsYouTube(_ tabs: [BrowserTab]) -> Bool {
+        tabs.contains { $0.showing && isYouTube($0.url) }
+    }
+
+    /// The call going on among the apps that may be using the camera or microphone.
+    /// Call apps come first; browsers are asked for their tabs only if none matched,
+    /// because asking can make macOS show a permission prompt.
+    public static func liveCall(among apps: [(bundleID: String?, name: String?)],
+                                tabs: (_ browserID: String) -> [BrowserTab]?) -> String? {
+        for app in apps {
+            if let name = appName(bundleID: app.bundleID, name: app.name) { return name }
+        }
+        for app in apps {
+            guard let id = app.bundleID, let open = tabs(id) else { continue }
+            // Any tab: you can switch tabs during a Meet call and it goes on.
+            if let name = open.lazy.compactMap({ meetingName(forURL: $0.url) }).first { return name }
+        }
+        return nil
+    }
 }
 
 /// One browser tab, as the Mac app reads them through Apple Events.
