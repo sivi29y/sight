@@ -213,7 +213,7 @@ The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac
 - `android/`: the Android app (Kotlin). `core/BreakClock.kt` is SightCore's timer rules ported to Kotlin, with its own tests.
 - `android/wear/`: the Wear OS watch app.
 - `linux/`: the Linux tray app (C#, Avalonia). It uses `windows/SightCore` for the timer rules. `packaging/package.sh` makes the `.deb`, AppImage and archive.
-- `.github/workflows/`: `ci.yml` tests and builds Windows and Linux on every push; `release.yml` makes the release downloads.
+- `.github/workflows/`: `ci.yml` tests and builds the Mac, Android, Windows and Linux apps on every push and pull request (not the iPhone app); `release.yml` makes the release downloads.
 
 ## Not done yet
 

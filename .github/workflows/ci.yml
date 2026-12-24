@@ -1,4 +1,4 @@
-# Builds the Windows and Linux apps and runs the shared C# tests on every push.
+# Tests and builds the Mac, Android, Windows and Linux apps on every push and pull request.
 name: CI
 
 on:
@@ -7,6 +7,32 @@ on:
   workflow_dispatch:
 
 jobs:
+  mac:
+    name: Mac app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the timer rules
+        run: swift test
+      - name: Build Sight.app
+        run: scripts/build-app.sh
+
+  android:
+    name: Android and Wear OS apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test the timer rules
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Build the phone and watch apps
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
   windows:
     name: Windows app
     runs-on: windows-latest
