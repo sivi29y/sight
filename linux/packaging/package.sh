@@ -36,7 +36,7 @@ cat > "$d/DEBIAN/control" <<CONTROL
 Package: sight
 Version: $version
 Architecture: $deb_arch
-Maintainer: sivi29y <sivi29y@users.noreply.github.com>
+Maintainer: sivi29y <535881+sivi29y@users.noreply.github.com>
 Installed-Size: $(du -ks "$d/usr" | cut -f1)
 Depends: libc6, libx11-6, libice6, libsm6, libfontconfig1
 Recommends: libxss1, pulseaudio-utils | pipewire-bin, libnotify-bin

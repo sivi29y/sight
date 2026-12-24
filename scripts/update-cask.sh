@@ -22,6 +22,6 @@ cp "$cask" "$work/tap/Casks/sight.rb"
 cd "$work/tap"
 git add Casks/sight.rb
 if git diff --cached --quiet; then echo "Tap already up to date."; exit 0; fi
-git -c user.name=sivi29y -c user.email=sivi29y@users.noreply.github.com commit -q -m "sight $version"
+git -c user.name=sivi29y -c user.email=535881+sivi29y@users.noreply.github.com commit -q -m "sight $version"
 git push -q origin HEAD
 echo "Pushed sight $version to $tap. Commit packaging/homebrew/sight.rb in this repo too."
