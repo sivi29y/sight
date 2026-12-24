@@ -2,7 +2,57 @@
 
 A free 20-20-20 eye break reminder. After 20 minutes of **real screen time**, it asks you to look about 6 metres away for 20 seconds. Looking away on your own counts as a break, so you aren't nagged.
 
-This repository holds the Mac menu bar app, the iPhone app, the Android app and the Windows app.
+<p align="center"><img src="docs/images/break.gif" width="720" alt="A break: the screen dims and blurs, a 20-second countdown runs, and the work underneath comes back"></p>
+
+It's free, open source (MIT), and runs on Mac, Windows, Linux, iPhone with Apple Watch, and Android with Wear OS.
+
+- **Counts real use.** On computers and Android, only time you're actually at the screen counts.
+- **Stays out of the way.** On computers and Android, breaks pause or wait during calls. On computers they also pause for YouTube and audio or video editors.
+- **Never takes your keyboard.** On computers and Android, typing keeps going to the app you were in, and you can always skip.
+- **Already looked away?** On computers, choose **Restart Timer** and the 20 minutes start again.
+
+<!-- Evidence page: when docs/EVIDENCE.md is added, link it here: "Does the 20-20-20 rule work? See [the evidence](docs/EVIDENCE.md)." -->
+
+## Download
+
+Get the files from the [latest release](https://github.com/sivi29y/sight/releases/latest).
+
+| For | File |
+|---|---|
+| Mac (macOS 13 or later) | `Sight-<version>-mac.dmg`: open it and drag Sight to Applications. Or `brew install sivi29y/sight/sight` |
+| Windows 10 and 11 | `Sight-<version>-windows-x64-setup.exe`, or the portable `.zip` |
+| Ubuntu, Debian, Mint | `sight_<version>_amd64.deb` (`arm64` for ARM) |
+| Other Linux | `Sight-<version>-linux-x64.AppImage` (`arm64` for ARM): make it executable, then run it |
+| Android 8 or later | `Sight-<version>-android.apk` |
+| Wear OS 3 or later | `Sight-<version>-wearos.apk` (optional) |
+| iPhone and Apple Watch | No download yet: [build it with Xcode](#on-your-iphone) |
+
+The Mac app is signed and notarized by Apple. The Windows files aren't code-signed yet, so SmartScreen warns on first run: choose **More info → Run anyway**. The Linux app is the least tested so far; [see what's been checked](#linux-app).
+
+## Screenshots
+
+| Mac menu | Mac settings |
+|---|---|
+| <img src="docs/images/mac-menu.png" width="330" alt="Mac menu with Take a Break Now, Restart Timer, Pause and Skip"> | <img src="docs/images/mac-settings.png" width="330" alt="Mac settings: break length, and what turns breaks off"> |
+
+| iPhone | iPhone break |
+|---|---|
+| <img src="docs/images/iphone.png" width="240" alt="iPhone app showing the next break time"> | <img src="docs/images/iphone-break.png" width="240" alt="iPhone break screen with a countdown"> |
+
+| Windows and Linux tray menu | Linux settings | Linux break |
+|---|---|---|
+| <img src="docs/images/tray-menu.png" width="260" alt="Tray menu with Restart timer"> | <img src="docs/images/linux-settings.png" width="220" alt="Linux settings"> | <img src="docs/images/linux-break.png" width="330" alt="Linux break screen"> |
+
+<sub>How these were made: the iPhone pictures come from the simulator, and the settings and Linux break screens are drawn by the apps' own code. The two menus are illustrations with the apps' real items. The animation is the Mac app's break screen over a made-up desktop, with the countdown sped up.</sub>
+
+## Privacy
+
+Sight has no account, no analytics and no server, and makes no network requests of its own.
+
+- **Browser tabs (Mac):** to notice meetings and YouTube, Sight asks your browser for its tab addresses, and only if you allow it. They're checked on your Mac, never saved and never sent anywhere.
+- **Window titles (Windows and Linux):** read on your computer for the same reason, and never sent anywhere.
+- **Camera and microphone:** Sight only checks whether they're in use. It never listens or watches.
+- **iCloud (Mac, iPhone and Watch):** two times are shared through your own iCloud: your last break, and when you were last at the Mac.
 
 ## Mac app
 
@@ -201,7 +251,7 @@ The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac
 
 ### Homebrew (Mac)
 
-`packaging/homebrew/sight.rb` is the cask, published in the private tap repo `sivi29y/homebrew-sight`. After a release's Mac DMG is attached, run `scripts/update-cask.sh <version>` to point the cask at it and push it to the tap. Once both repos are public, people install with `brew install sivi29y/sight/sight`.
+`packaging/homebrew/sight.rb` is the cask, published in the tap repo `sivi29y/homebrew-sight`. After a release's Mac DMG is attached, run `scripts/update-cask.sh <version>` to point the cask at it and push it to the tap. People install with `brew install sivi29y/sight/sight`.
 
 ## Layout
 
@@ -220,7 +270,11 @@ The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac
 
 - **Screen-sharing detection**: macOS has no public API for it. Calls are caught through the camera and microphone.
 - **Time-sensitive alerts** on iPhone (they break through Focus): to add once the app is on the phone.
-- Signed and notarized Mac releases, Focus filter, Live Activity.
+- Focus filter, Live Activity.
+
+## Contributing
+
+Bug reports, fixes and forks are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to build and test each app.
 
 ## Licence
 
