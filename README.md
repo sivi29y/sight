@@ -11,7 +11,11 @@ It's free, open source (MIT), and runs on Mac, Windows, Linux, iPhone with Apple
 - **Never takes your keyboard.** On computers and Android, typing keeps going to the app you were in, and you can always skip.
 - **Already looked away?** On computers, choose **Restart Timer** and the 20 minutes start again.
 
-**Does the rule work?** Probably a little, for eye strain, while you keep doing it. [Read the evidence](docs/EVIDENCE.md), including the study that found no benefit.
+## Does 20-20-20 work?
+
+Probably a little, for eye strain, while you keep doing it. In a small study, eye strain and dry eye symptoms fell during two weeks of break reminders, and most of the gain faded within a week of stopping. Another study found no benefit from 20-second breaks, and we found none showing that the rule prevents nearsightedness.
+
+**[Read the research and recommendations →](docs/EVIDENCE.md)**
 
 ## Download
 
