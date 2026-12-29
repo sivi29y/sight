@@ -6,6 +6,8 @@ A free 20-20-20 eye break reminder. After 20 minutes of **real screen time**, it
 
 It's free, open source (MIT), and runs on Mac, Windows, Linux, iPhone with Apple Watch, and Android with Wear OS.
 
+**Download 0.1.0:** [Mac](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-mac.dmg) · [Windows](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-windows-x64-setup.exe) · [Linux](#download) · [Android (APK)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-android.apk) · [Wear OS (APK)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-wearos.apk)
+
 - **Counts real use.** On computers and Android, only time you're actually at the screen counts.
 - **Stays out of the way.** On computers and Android, breaks pause or wait during calls. On computers they also pause for YouTube and audio or video editors.
 - **Never takes your keyboard.** On computers and Android, typing keeps going to the app you were in, and you can always skip.
@@ -19,16 +21,16 @@ Probably a little, for eye strain, while you keep doing it. In a small study, ey
 
 ## Download
 
-Get the files from the [latest release](https://github.com/sivi29y/sight/releases/latest).
+These links download version 0.1.0 directly. All files, and any newer version, are on the [latest release page](https://github.com/sivi29y/sight/releases/latest), under **Assets**.
 
 | For | File |
 |---|---|
-| Mac (macOS 13 or later) | `Sight-<version>-mac.dmg`: open it and drag Sight to Applications. Or `brew install sivi29y/sight/sight` |
-| Windows 10 and 11 | `Sight-<version>-windows-x64-setup.exe`, or the portable `.zip` |
-| Ubuntu, Debian, Mint | `sight_<version>_amd64.deb` (`arm64` for ARM) |
-| Other Linux | `Sight-<version>-linux-x64.AppImage` (`arm64` for ARM): make it executable, then run it |
-| Android 8 or later | `Sight-<version>-android.apk` |
-| Wear OS 3 or later | `Sight-<version>-wearos.apk` (optional) |
+| Mac (macOS 13 or later) | [Mac app (.dmg)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-mac.dmg): open it and drag Sight to Applications. Or `brew install sivi29y/sight/sight` |
+| Windows 10 and 11 | [Installer (.exe)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-windows-x64-setup.exe), or the [portable .zip](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-windows-x64-portable.zip) |
+| Ubuntu, Debian, Mint | .deb for [x64](https://github.com/sivi29y/sight/releases/download/v0.1.0/sight_0.1.0_amd64.deb) or [ARM](https://github.com/sivi29y/sight/releases/download/v0.1.0/sight_0.1.0_arm64.deb) |
+| Other Linux | AppImage for [x64](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-linux-x64.AppImage) or [ARM](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-linux-arm64.AppImage): make it executable, then run it |
+| Android 8 or later | [Android app (.apk)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-android.apk) |
+| Wear OS 3 or later | [Watch app (.apk)](https://github.com/sivi29y/sight/releases/download/v0.1.0/Sight-0.1.0-wearos.apk) (optional) |
 | iPhone and Apple Watch | No download yet: [build it with Xcode](#on-your-iphone) |
 
 The Mac app is signed and notarized by Apple. The Windows files aren't code-signed yet, so SmartScreen warns on first run: choose **More info → Run anyway**. The Linux app is the least tested so far; [see what's been checked](#linux-app).
@@ -252,6 +254,8 @@ Debug: `SIGHT_DEBUG=1 sight` prints each tick (idle, lock, camera, microphone, p
 Each run tests the timer rules, starts the x64 AppImage on a virtual display to check that a break shows, and installs the `.deb`.
 
 The Windows files aren't code-signed, so SmartScreen warns on first run. The Mac DMG and the Android APKs are built on this Mac, not by the workflow, and attached to the draft by hand: the Mac app is archived and notarized with Xcode (Developer ID), and the APKs are signed with a key kept outside the repo.
+
+After publishing, update the version in this README's download links (the line at the top and the Download table).
 
 ### Homebrew (Mac)
 
