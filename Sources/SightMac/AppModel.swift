@@ -125,6 +125,10 @@ final class AppModel: ObservableObject {
             },
             onSkip: { [weak self] in
                 self?.clock.skipBreak()
+            },
+            onRestart: { [weak self] in
+                self?.clock.skipBreak()   // ends the break, so the restart applies
+                self?.restartTimer()
             })
     }
 

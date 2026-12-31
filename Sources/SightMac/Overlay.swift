@@ -6,6 +6,7 @@ final class OverlayState: ObservableObject {
     @Published var secondsLeft: Int = 20
     @Published var totalSeconds: Int = 20
     var onSkip: () -> Void = {}
+    var onRestart: () -> Void = {}
 }
 
 /// A panel that never takes keyboard focus, so typing keeps going to the app you're in.
@@ -14,7 +15,7 @@ private final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Lets the Skip button work on the first click even though the panel is never key.
+/// Lets the buttons work on the first click even though the panel is never key.
 private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
@@ -28,17 +29,21 @@ final class OverlayController {
     private var endsAt = Date()
     private var onFinish: (() -> Void)?
     private var onSkip: (() -> Void)?
+    private var onRestart: (() -> Void)?
 
     var isShowing: Bool { !panels.isEmpty }
 
-    func show(seconds: Int, onFinish: @escaping () -> Void, onSkip: @escaping () -> Void) {
+    func show(seconds: Int, onFinish: @escaping () -> Void, onSkip: @escaping () -> Void,
+              onRestart: @escaping () -> Void) {
         guard !isShowing else { return }
         self.onFinish = onFinish
         self.onSkip = onSkip
+        self.onRestart = onRestart
         endsAt = Date().addingTimeInterval(TimeInterval(seconds))
         state.totalSeconds = seconds
         state.secondsLeft = seconds
-        state.onSkip = { [weak self] in self?.skip() }
+        state.onSkip = { [weak self] in self?.end { $0.onSkip } }
+        state.onRestart = { [weak self] in self?.end { $0.onRestart } }
 
         for screen in NSScreen.screens {
             let panel = makePanel(for: screen)
@@ -67,10 +72,11 @@ final class OverlayController {
         }
     }
 
-    private func skip() {
-        let skipped = onSkip
+    /// A button was pressed: close first, then run its action.
+    private func end(_ action: (OverlayController) -> (() -> Void)?) {
+        let chosen = action(self)
         close()
-        skipped?()
+        chosen?()
     }
 
     private func close() {
@@ -78,6 +84,7 @@ final class OverlayController {
         timer = nil
         onFinish = nil
         onSkip = nil
+        onRestart = nil
         let closing = panels
         panels = []
         NSAnimationContext.runAnimationGroup({ ctx in
@@ -151,10 +158,13 @@ struct OverlayView: View {
                         .foregroundStyle(.white)
                 }
                 .frame(width: 120, height: 120)
-                Button("Skip") { state.onSkip() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .tint(.white)
+                HStack(spacing: 12) {
+                    Button("Skip") { state.onSkip() }
+                    Button("Reset") { state.onRestart() }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .tint(.white)
             }
         }
         .ignoresSafeArea()

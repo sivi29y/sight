@@ -7,7 +7,7 @@ using Avalonia.Threading;
 
 namespace Sight;
 
-/// <summary>The soft break screen on every display, with the countdown and Skip.</summary>
+/// <summary>The soft break screen on every display, with the countdown, Skip and Reset.</summary>
 sealed class Overlay
 {
     readonly List<Window> _windows = new();
@@ -15,15 +15,16 @@ sealed class Overlay
     DispatcherTimer? _timer;
     DateTime _endsAt;
     int _total;
-    Action? _onFinish, _onSkip;
+    Action? _onFinish, _onSkip, _onRestart;
 
     public bool IsShowing => _windows.Count > 0;
 
-    public void Show(int seconds, Action onFinish, Action onSkip)
+    public void Show(int seconds, Action onFinish, Action onSkip, Action onRestart)
     {
         if (IsShowing) return;
         _onFinish = onFinish;
         _onSkip = onSkip;
+        _onRestart = onRestart;
         _total = seconds;
         _endsAt = DateTime.Now.AddSeconds(seconds);
 
@@ -74,12 +75,11 @@ sealed class Overlay
         };
         _counters.Add((ring, seconds));
 
-        var skip = new Button
+        var buttons = new StackPanel
         {
-            Content = "Skip", FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(22, 8),
-            Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+            Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center,
+            Children = { MakeButton("Skip", Skip), MakeButton("Reset", Restart) },
         };
-        skip.Click += (_, _) => Skip();
 
         var content = new StackPanel
         {
@@ -99,7 +99,7 @@ sealed class Overlay
                     HorizontalAlignment = HorizontalAlignment.Center,
                 },
                 new Grid { Width = 120, Height = 120, HorizontalAlignment = HorizontalAlignment.Center, Children = { ring, seconds } },
-                skip,
+                buttons,
             },
         };
 
@@ -119,6 +119,17 @@ sealed class Overlay
         return w;
     }
 
+    static Button MakeButton(string text, Action action)
+    {
+        var button = new Button
+        {
+            Content = text, FontSize = 15, Padding = new Thickness(22, 8),
+            Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+        };
+        button.Click += (_, _) => action();
+        return button;
+    }
+
     void Update()
     {
         var left = Math.Max(0, (int)Math.Ceiling((_endsAt - DateTime.Now).TotalSeconds));
@@ -135,18 +146,21 @@ sealed class Overlay
         }
     }
 
-    void Skip()
+    void Skip() => End(_onSkip);
+    void Restart() => End(_onRestart);
+
+    /// <summary>A button was pressed: close first, then run its action.</summary>
+    void End(Action? chosen)
     {
-        var skipped = _onSkip;
         Close();
-        skipped?.Invoke();
+        chosen?.Invoke();
     }
 
     void Close()
     {
         _timer?.Stop();
         _timer = null;
-        _onFinish = _onSkip = null;
+        _onFinish = _onSkip = _onRestart = null;
         foreach (var w in _windows) w.Close();
         _windows.Clear();
         _counters.Clear();

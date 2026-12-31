@@ -12,9 +12,9 @@ sealed class OverlayForm : Form
 
     readonly Func<int> _secondsLeft;
     readonly int _total;
-    readonly Button _skip;
+    readonly Button _skip, _restart;
 
-    public OverlayForm(Screen screen, int total, Func<int> secondsLeft, Action onSkip)
+    public OverlayForm(Screen screen, int total, Func<int> secondsLeft, Action onSkip, Action onRestart)
     {
         _total = total;
         _secondsLeft = secondsLeft;
@@ -27,20 +27,29 @@ sealed class OverlayForm : Form
         Opacity = 0;
         DoubleBuffered = true;
 
-        _skip = new Button
+        _skip = MakeButton("Skip", onSkip);
+        _restart = MakeButton("Reset", onRestart);
+        Controls.Add(_skip);
+        Controls.Add(_restart);
+    }
+
+    static Button MakeButton(string text, Action action)
+    {
+        var button = new Button
         {
-            Text = "Skip",
-            AutoSize = false,
-            Size = new Size(120, 40),
+            Text = text,
+            AutoSize = true,   // grows with the text on high-DPI displays
+            MinimumSize = new Size(120, 40),
+            Padding = new Padding(10, 0, 10, 0),
             FlatStyle = FlatStyle.Flat,
             ForeColor = Color.White,
             BackColor = Color.FromArgb(50, 255, 255, 255),
             Font = new Font("Segoe UI", 11f),
             TabStop = false,
         };
-        _skip.FlatAppearance.BorderColor = Color.FromArgb(120, 255, 255, 255);
-        _skip.Click += (_, _) => onSkip();
-        Controls.Add(_skip);
+        button.FlatAppearance.BorderColor = Color.FromArgb(120, 255, 255, 255);
+        button.Click += (_, _) => action();
+        return button;
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -58,7 +67,11 @@ sealed class OverlayForm : Form
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        _skip.Location = new Point((ClientSize.Width - _skip.Width) / 2, ClientSize.Height / 2 + 150);
+        const int gap = 12;
+        var left = (ClientSize.Width - _skip.Width - gap - _restart.Width) / 2;
+        var top = ClientSize.Height / 2 + 150;
+        _skip.Location = new Point(left, top);
+        _restart.Location = new Point(_skip.Right + gap, top);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -96,23 +109,24 @@ sealed class Overlay
     readonly List<OverlayForm> _forms = new();
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 50 };
     DateTime _endsAt;
-    Action? _onFinish, _onSkip;
+    Action? _onFinish, _onSkip, _onRestart;
     bool _closing;
 
     public bool IsShowing => _forms.Count > 0;
 
     public Overlay() => _timer.Tick += (_, _) => Step();
 
-    public void Show(int seconds, Action onFinish, Action onSkip)
+    public void Show(int seconds, Action onFinish, Action onSkip, Action onRestart)
     {
         if (IsShowing) return;
         _onFinish = onFinish;
         _onSkip = onSkip;
+        _onRestart = onRestart;
         _closing = false;
         _endsAt = DateTime.Now.AddSeconds(seconds);
         foreach (var screen in Screen.AllScreens)
         {
-            var f = new OverlayForm(screen, seconds, SecondsLeft, Skip);
+            var f = new OverlayForm(screen, seconds, SecondsLeft, Skip, Restart);
             f.Show();
             _forms.Add(f);
         }
@@ -144,11 +158,14 @@ sealed class Overlay
         }
     }
 
-    void Skip()
+    void Skip() => End(_onSkip);
+    void Restart() => End(_onRestart);
+
+    /// <summary>A button was pressed: close first, then run its action.</summary>
+    void End(Action? chosen)
     {
-        var skipped = _onSkip;
         BeginClose();
-        skipped?.Invoke();
+        chosen?.Invoke();
     }
 
     void BeginClose()
@@ -156,5 +173,6 @@ sealed class Overlay
         _closing = true;
         _onFinish = null;
         _onSkip = null;
+        _onRestart = null;
     }
 }

@@ -276,7 +276,12 @@ sealed class Controller
                 if (_clock.Settings.SoundEnabled) PlayEndSound();
                 Refresh();
             },
-            onSkip: () => { _clock.SkipBreak(); Refresh(); });
+            onSkip: () => { _clock.SkipBreak(); Refresh(); },
+            onRestart: () =>
+            {
+                _clock.SkipBreak();   // ends the break, so the restart applies
+                RestartTimer();
+            });
         Refresh();
     }
 

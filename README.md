@@ -70,7 +70,7 @@ Sight has no account, no analytics and no server, and makes no network requests 
 - **No breaks while an audio or video editor is open**: Logic Pro, Final Cut Pro, GarageBand, Ableton Live, Pro Tools, Cubase, Nuendo, Studio One, REAPER, Bitwig Studio, FL Studio, Reason and Digital Performer. You can edit the list in Settings. Nothing is counted while one is open, and the 20 minutes start fresh after it closes.
 - **No breaks during video calls.** While the camera or microphone is on in Zoom, Teams, Webex, FaceTime, Slack, Discord, Skype, WhatsApp, Loom or Gather, or in a browser with a meeting open (Google Meet, Zoom, Teams, Webex, Whereby, Jitsi or a Slack huddle on the web), breaks pause and start fresh after the call. On macOS 14 and later Sight sees exactly which app is using the microphone. Other microphone use, like dictation, only makes a due break wait.
 - **No breaks while YouTube plays.** Playing video keeps the display awake. macOS reports which app is doing that, and no permission is needed for this part. If it's a YouTube web app, Sight pauses. If it's a browser (Safari, Chrome, Arc, Brave, Edge, Vivaldi or Opera), Sight checks that a YouTube tab is the one showing in a window that isn't minimized, so a paused or background YouTube tab doesn't count. macOS asks once per browser to allow this; if you refuse, YouTube in that browser isn't detected. In Firefox, any video playing pauses breaks. YouTube audio with no video showing isn't detected.
-- The break is a dimmed, blurred overlay on every display with a 20-second countdown and a Skip button. The overlay never takes keyboard focus, so typing still reaches your app. A skipped break comes back after 2 minutes. A gentle sound plays when the break ends.
+- The break is a dimmed, blurred overlay on every display with a 20-second countdown and two buttons, Skip and Reset. The overlay never takes keyboard focus, so typing still reaches your app. A skipped break comes back after 2 minutes; Reset closes the break and starts the full 20 minutes again. A gentle sound plays when the break ends.
 - Sight is on whenever the Mac is on. A work-hours limit (preset Sunday to Thursday, 09:00–18:00) is off by default. You can turn it on in Settings.
 - It opens at login once installed in an Applications folder. You can turn this off in Settings.
 
@@ -173,7 +173,7 @@ Build it from `android/` with `./gradlew :wear:assembleDebug` (`wear/build/outpu
 - A due break waits while the camera or microphone is in use. It reads the same record as Windows' privacy indicator.
 - **No breaks while an editor is open**: Ableton Live, FL Studio, REAPER, Cubase, Nuendo, Studio One, Pro Tools, Bitwig Studio, Reason, Premiere Pro or DaVinci Resolve. You can edit the list in Settings. It's matched against the start of the program's process name.
 - **No breaks while YouTube is open**: a browser window (not minimized) whose current tab is YouTube, or the YouTube app. Browsers put the tab's title in the window title, so no permission is needed. This means a YouTube tab that's showing, playing or not.
-- The break screen covers every display with a countdown and Skip, and never takes focus from your app. A gentle sound plays at the end.
+- The break screen covers every display with a countdown, Skip and Reset (starts the full 20 minutes again), and never takes focus from your app. A gentle sound plays at the end.
 - Starts at sign-in. You can turn this off in Settings, which are saved in `%APPDATA%\Sight\settings.json`.
 
 ### Build
@@ -194,7 +194,7 @@ This gives one `Sight.exe` (about 50 MB, with .NET included) that runs on Window
 A tray app with the same rules as the Mac and Windows apps. It's C# with Avalonia, built on the Windows app's `SightCore`, so the timer rules are the same code and the same tests.
 
 - Counts active screen time from keyboard and mouse input. Locking the screen or sleep for 20 seconds or more counts as a break; with the screen on, it takes 5 minutes with no input.
-- The break screen covers every display, with the countdown and Skip. Typing still reaches the app underneath.
+- The break screen covers every display, with the countdown, Skip and Reset (starts the full 20 minutes again). Typing still reaches the app underneath.
 - **No breaks while**:
   - an audio or video editor is open (Ardour, REAPER, Bitwig, DaVinci Resolve, Kdenlive, Shotcut, Audacity and more; you can edit the list);
   - a video call is live: the camera or microphone is on in Zoom, Teams, Webex, Slack, Discord, Skype, Signal, Telegram or WhatsApp, or in a meeting window (Google Meet, Zoom, Teams, Jitsi, Whereby, Webex);
